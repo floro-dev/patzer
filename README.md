@@ -1,0 +1,79 @@
+# Patzer
+
+Private Schach-App fürs iPhone: Partien importieren, mit Stockfish analysieren, einen deutschen Coach lesen, Eröffnungen auswerten und aus eigenen Fehlern Aufgaben lösen. Alles läuft auf dem Gerät. Es gibt keinen Server, keine API-Schlüssel und keine laufenden Kosten.
+
+Ins Internet geht die App nur beim Import über die öffentliche Chess.com-Schnittstelle.
+
+## Kostenlos veröffentlichen
+
+Du brauchst nur einen der drei Wege.
+
+**Netlify, ohne Git (am schnellsten)**
+1. Kostenloses Konto auf netlify.com anlegen.
+2. `npm install` und `npm run build` ausführen (oder den fertigen Ordner `dist` nehmen).
+3. Den Ordner `dist` auf https://app.netlify.com/drop ziehen. Fertig ist die Adresse.
+
+**Vercel**
+1. Projekt zu GitHub hochladen (das Repository darf privat sein).
+2. Auf vercel.com „Add New Project“ wählen und das Repository importieren. Vercel erkennt Vite selbst, „Deploy“ genügt.
+
+**GitHub Pages**
+1. Projekt auf den Branch `main` eines Repositorys hochladen (im Gratis-Tarif muss es öffentlich sein).
+2. Unter Settings → Pages bei „Source“ den Eintrag „GitHub Actions“ wählen.
+3. Der mitgelieferte Workflow testet, baut und veröffentlicht bei jedem Push.
+
+Die Adresse ist öffentlich erreichbar, deine Partien sind es nicht: Sie liegen nur im Speicher deines iPhones.
+
+## Auf dem iPhone installieren
+
+1. Adresse in Safari öffnen.
+2. Teilen → „Zum Home-Bildschirm“.
+3. Die App über das neue Symbol starten und **erst dort** importieren. Safari und die installierte App haben getrennte Speicher.
+4. Du brauchst iOS 16.4 oder neuer.
+5. Einmal mit Internet öffnen, danach funktioniert alles außer dem Chess.com-Import offline.
+
+## Entwickeln
+
+```bash
+npm install
+npm run dev        # Entwicklungsserver
+npm test           # Tests, inklusive echter Stockfish-Analysen
+npm run build      # Typprüfung und statischer Build nach dist/
+npm run openings   # Eröffnungsbuch aus scripts/openings/*.tsv neu erzeugen
+```
+
+Den App-Namen änderst du in `src/appName.ts` und in `index.html`.
+
+## Aufbau
+
+| Pfad | Inhalt |
+| --- | --- |
+| `src/chess/board.ts` | Angriffe, Abtauschbewertung (SEE), Gabel, Fesselung, Spieß, gefangene Figuren |
+| `src/chess/motifs.ts` | `analyzeMove`: alle Motive eines Zugs inklusive Materialsaldo der Engine-Variante |
+| `src/chess/evaluation.ts` | Gewinnchance, Zugkategorien, Opfer-Erkennung, Genauigkeit |
+| `src/chess/pgn.ts`, `openings.ts` | PGN-Import und Eröffnungsbuch (3865 Namen) |
+| `src/coach/coach.ts` | Regeln, die Motive in deutsche Sätze übersetzen |
+| `src/coach/grammar.ts` | Fälle, Artikel und Ansprache („deinen Springer auf e5“) |
+| `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse |
+| `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
+| `src/components/`, `src/views/` | Oberfläche |
+
+### Wie Züge bewertet werden
+
+Maßstab ist die verlorene Gewinnchance in Prozentpunkten, nicht der Bauernwert. Ein Verlust von 1,0 zählt also bei ausgeglichener Stellung viel und bei +8 fast nichts.
+
+| Kategorie | Regel |
+| --- | --- |
+| Buchzug | Stellung steht im Eröffnungsbuch |
+| Brillant | Echtes Figurenopfer, das (fast) der beste Zug ist, in noch nicht entschiedener Stellung |
+| Großartig | Einziger Zug, ohne den die Partie kippt, kein naheliegendes Schlagen |
+| Bester Zug | Erste Wahl der Engine |
+| Ausgezeichnet / Gut | unter 2 / unter 5 Punkte |
+| Ungenauigkeit / Fehler / Patzer | unter 10 / unter 20 / ab 20 Punkte |
+| Verpasste Chance | Gegnerfehler oder kurzes Matt nicht genutzt, ohne selbst schlecht zu stehen |
+
+Die Schwellen stehen in `classifyMove`. Chess.com nutzt eigene, nicht veröffentlichte Regeln, deshalb weichen Kategorien und Genauigkeit im Einzelfall ab.
+
+## Lizenzen
+
+GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) (CC0), die Figuren „mpchess“ von Maxime Chupin (GPLv3+), chess.js (BSD-2) und die Schrift Alegreya (OFL). Kein Bezug zu Chess.com oder Chessigma.

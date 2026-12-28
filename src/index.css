@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+
+@font-face { font-family: 'Alegreya'; font-weight: 400 900; font-display: swap; src: url('@fontsource-variable/alegreya/files/alegreya-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 400; font-display: swap; src: url('@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; font-display: swap; src: url('@fontsource/alegreya-sans/files/alegreya-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; font-display: swap; src: url('@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 800; font-display: swap; src: url('@fontsource/alegreya-sans/files/alegreya-sans-latin-800-normal.woff2') format('woff2'); }
+
+/* Farbwelt: gebeizte Figurensets. Pflaume als Raum, Elfenbein für die Hauptaktion. */
+:root {
+  --bg: #1f1b29;
+  --raised: #2a2536;
+  --control: #3a3349;
+  --line: #473f58;
+  --text: #f4f0f7;
+  --muted: #b7aec6;
+  --primary: #f2e6cf;
+  --on-primary: #2a2136;
+  --graph-white: #efe5d3;
+  --graph-black: #453c57;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #f0ecf3;
+  --raised: #ffffff;
+  --control: #e2dbe9;
+  --line: #cfc6d9;
+  --text: #261f33;
+  --muted: #645a75;
+  --primary: #33294a;
+  --on-primary: #f6ecd9;
+  --graph-white: #ffffff;
+  --graph-black: #7d6f91;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-control: var(--control);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-win: #76a848;
+  --color-draw: #8f859f;
+  --color-loss: #d6394e;
+  --font-sans: 'Alegreya Sans', system-ui, sans-serif;
+  --font-serif: 'Alegreya', Georgia, serif;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.4;
+    font-variant-numeric: lining-nums;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* Unter 16px zoomt Safari beim Tippen in Eingabefelder hinein. */
+  input, textarea, select { font-size: 17px; }
+}
+
+@utility tabular { font-variant-numeric: lining-nums tabular-nums; }
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+/* Brett */
+.board {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: conic-gradient(#8b789a 25%, #e7dde4 0 50%, #8b789a 0 75%, #e7dde4 0) 0 0 / 25% 25%;
+}
+.board-piece {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 12.5%;
+  height: 12.5%;
+  transition: transform 170ms ease-out;
+  will-change: transform;
+  pointer-events: none;
+}
+.board-piece[data-dragging='true'] { transition: none; z-index: 30; }
+.board-piece img { width: 100%; height: 100%; -webkit-user-drag: none; transition: scale 90ms ease-out; }
+.board-piece[data-dragging='true'][data-touch='true'] img { scale: 1.5; translate: 0 -45%; filter: drop-shadow(0 4px 5px rgb(20 12 30 / 0.45)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

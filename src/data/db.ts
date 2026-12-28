@@ -1,0 +1,101 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import type { GameAnalysis, GameMeta, Puzzle } from '../chess/types'
+
+interface Schema extends DBSchema {
+  games: { key: string; value: GameMeta }
+  pgns: { key: string; value: string }
+  analyses: { key: string; value: GameAnalysis }
+  puzzles: { key: string; value: Puzzle; indexes: { gameId: string } }
+}
+
+let connection: Promise<IDBPDatabase<Schema>> | undefined
+
+const db = () =>
+  (connection ??= openDB<Schema>('patzer', 1, {
+    upgrade(d) {
+      d.createObjectStore('games', { keyPath: 'id' })
+      d.createObjectStore('pgns')
+      d.createObjectStore('analyses', { keyPath: 'gameId' })
+      d.createObjectStore('puzzles', { keyPath: 'id' }).createIndex('gameId', 'gameId')
+    },
+    terminated() {
+      connection = undefined // iOS beendet Verbindungen im Hintergrund, der nächste Zugriff öffnet neu
+    },
+  }))
+
+export const allGames = async () => (await db()).getAll('games')
+export const allPuzzles = async () => (await db()).getAll('puzzles')
+export const getPgn = async (id: string) => (await db()).get('pgns', id)
+export const getAnalysis = async (id: string) => (await db()).get('analyses', id)
+export const putGame = async (meta: GameMeta) => void (await (await db()).put('games', meta))
+export const putPuzzle = async (p: Puzzle) => void (await (await db()).put('puzzles', p))
+
+export async function putGames(entries: { meta: GameMeta; pgn: string }[]) {
+  const tx = (await db()).transaction(['games', 'pgns'], 'readwrite')
+  for (const { meta, pgn } of entries) {
+    void tx.objectStore('games').put(meta)
+    void tx.objectStore('pgns').put(pgn, meta.id)
+  }
+  await tx.done
+}
+
+/** Speichert die Analyse samt neu erzeugter Aufgaben in einem Rutsch. */
+export async function putAnalysis(meta: GameMeta, analysis: GameAnalysis, puzzles: Puzzle[]) {
+  const tx = (await db()).transaction(['games', 'analyses', 'puzzles'], 'readwrite')
+  const store = tx.objectStore('puzzles')
+  const keep = new Set(puzzles.map((p) => p.id))
+  for (const key of await store.index('gameId').getAllKeys(meta.id)) if (!keep.has(key)) void store.delete(key)
+  for (const p of puzzles) void store.put(p)
+  void tx.objectStore('games').put(meta)
+  void tx.objectStore('analyses').put(analysis)
+  await tx.done
+}
+
+export async function deleteGame(id: string) {
+  const tx = (await db()).transaction(['games', 'pgns', 'analyses', 'puzzles'], 'readwrite')
+  void tx.objectStore('games').delete(id)
+  void tx.objectStore('pgns').delete(id)
+  void tx.objectStore('analyses').delete(id)
+  const puzzles = tx.objectStore('puzzles')
+  for (const key of await puzzles.index('gameId').getAllKeys(id)) void puzzles.delete(key)
+  await tx.done
+}
+
+export async function clearAll() {
+  const tx = (await db()).transaction(['games', 'pgns', 'analyses', 'puzzles'], 'readwrite')
+  await Promise.all([...tx.objectStoreNames].map((n) => tx.objectStore(n).clear()))
+  await tx.done
+}
+
+export interface Backup {
+  app: 'patzer'
+  version: 1
+  createdAt: string
+  games: { meta: GameMeta; pgn: string }[]
+  analyses: GameAnalysis[]
+  puzzles: Puzzle[]
+}
+
+export async function exportBackup(): Promise<Backup> {
+  const d = await db()
+  const [metas, ids, pgns, analyses, puzzles] = await Promise.all([
+    d.getAll('games'), d.getAllKeys('pgns'), d.getAll('pgns'), d.getAll('analyses'), d.getAll('puzzles'),
+  ])
+  const pgnOf = new Map(ids.map((id, i) => [id, pgns[i]]))
+  return {
+    app: 'patzer', version: 1, createdAt: new Date().toISOString(),
+    games: metas.map((meta) => ({ meta, pgn: pgnOf.get(meta.id) ?? '' })), analyses, puzzles,
+  }
+}
+
+export async function restoreBackup(raw: unknown): Promise<number> {
+  const b = raw as Partial<Backup> | null
+  if (b?.app !== 'patzer' || b.version !== 1 || !Array.isArray(b.games) || !Array.isArray(b.analyses) || !Array.isArray(b.puzzles))
+    throw new Error('Das ist keine Patzer-Sicherung.')
+  await putGames(b.games)
+  const tx = (await db()).transaction(['analyses', 'puzzles'], 'readwrite')
+  for (const a of b.analyses) void tx.objectStore('analyses').put(a)
+  for (const p of b.puzzles) void tx.objectStore('puzzles').put(p)
+  await tx.done
+  return b.games.length
+}

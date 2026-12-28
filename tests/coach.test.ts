@@ -1,0 +1,96 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { findOpening } from '../src/chess/openings'
+import { parseGame } from '../src/chess/pgn'
+import type { Color } from '../src/chess/types'
+import { explainMove, type Comment } from '../src/coach/coach'
+import { Voice } from '../src/coach/grammar'
+import { analyzeGame } from '../src/engine/analyzeGame'
+import { nodeEngine } from './nodeEngine'
+
+describe('Grammatik', () => {
+  it('beugt Artikel, Besitz und Figuren richtig', () => {
+    const v = new Voice('w')
+    expect(v.piece('n', 'w', 'akk', 36)).toBe('deinen Springer auf e5')
+    expect(v.piece('q', 'w', 'dat')).toBe('deiner Dame')
+    expect(v.piece('p', 'b', 'dat')).toBe('dem gegnerischen Bauern')
+    expect(v.piece('q', 'b', 'nom')).toBe('die gegnerische Dame')
+    expect(new Voice(null).piece('r', 'b', 'akk')).toBe('den schwarzen Turm')
+    expect(new Voice(null).piece('q', 'w', 'dat')).toBe('der weißen Dame')
+  })
+})
+
+describe('Coach auf echten Partien', () => {
+  const engine = nodeEngine()
+  afterAll(() => engine.dispose())
+
+  async function comment(pgn: string, ply: number, me: Color | null): Promise<Comment & { cls: string }> {
+    const game = parseGame(pgn)
+    const analysis = await analyzeGame(engine, 'g', game, { depth: 12 })
+    const opening = await findOpening(game.fens)
+    return { ...explainMove({ ply, game, analysis, opening, me }), cls: analysis.classes[ply] }
+  }
+  const all = (c: Comment) => `${c.headline} ${c.text} ${c.better ?? ''}`
+
+  it('erlaubtes Matt wird benannt', async () => {
+    const c = await comment('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0', 5, 'b')
+    expect(c.cls).toBe('blunder')
+    expect(all(c)).toContain('⟦Qxf7#⟧')
+    expect(all(c)).toMatch(/Matt/)
+  })
+  it('versäumtes Zurückschlagen', async () => {
+    const c = await comment('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O 6. Nc3 d6 7. h3 Nd4 8. Nxd4 exd4 9. Nd5 Nxd5 10. Qh5 Nf6 *', 18, 'w')
+    expect(c.cls).toBe('blunder')
+    expect(c.text).toMatch(/zurückschlagen/)
+    expect(c.text).toMatch(/Springer auf d5/)
+  })
+  it('eingestellte Dame', async () => {
+    const c = await comment('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. Ng5 O-O 6. Qh5 Nxh5 *', 10, 'w')
+    expect(c.cls).toBe('blunder')
+    expect(c.text).toMatch(/deine Dame auf h5/)
+    expect(c.tags).toContain('Figur eingestellt')
+  })
+  it('Dame für einen Bauern', async () => {
+    const c = await comment('1. e4 e5 2. Qh5 Nc6 3. Qxf7+ Kxf7 *', 4, 'w')
+    expect(c.text).toMatch(/deine Dame für einen Bauern/)
+  })
+  it('Springergabel wird als Gabel erklärt', async () => {
+    // Schwarz übersieht Sc7+ mit Gabel auf König und Turm.
+    const c = await comment('[FEN "r1b1k2r/pp2bppp/2n1pn2/3p4/3P4/2N2N2/PP2PPPP/R1B1KB1R w KQkq - 0 1"]\n[SetUp "1"]\n\n1. Nb5 h6 2. Nc7+ Kd8 3. Nxa8 *', 1, 'b')
+    expect(['blunder', 'mistake']).toContain(c.cls)
+    expect(c.tags).toContain('Gabel')
+    expect(c.text).toMatch(/gabelt/)
+    expect(all(c)).toMatch(/deinen König und deinen Turm auf a8/)
+  })
+  it('verpasstes Grundreihenmatt', async () => {
+    const c = await comment('[FEN "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"]\n[SetUp "1"]\n\n1. h3 h6 *', 0, 'w')
+    expect(all(c)).toMatch(/Grundreihenmatt/)
+    expect(all(c)).toContain('⟦Rd8#⟧')
+  })
+  it('Rückschlag und gleichwertiger Abtausch gelten nicht als Materialgewinn', async () => {
+    const pgn = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 *'
+    const trade = await comment(pgn, 7, 'w')
+    expect(trade.text).not.toMatch(/her,|eingestellt/)
+    const recapture = await comment(pgn, 8, 'w')
+    expect(recapture.text).toMatch(/schlägt zurück/)
+    expect(recapture.tags).not.toContain('Materialgewinn')
+  })
+  it('Buchzug nennt die Eröffnung', async () => {
+    const c = await comment('1. e4 c5 2. Nf3 d6 *', 1, 'w')
+    expect(c.cls).toBe('book')
+    expect(all(c)).toMatch(/Sizilianische Verteidigung/)
+  })
+  it('jeder Zug bekommt einen vollständigen Kommentar ohne Platzhalter', async () => {
+    const pgn = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1'
+    const game = parseGame(pgn)
+    const analysis = await analyzeGame(engine, 'g', game, { depth: 12 })
+    const opening = await findOpening(game.fens)
+    for (const me of ['w', 'b', null] as const)
+      for (let ply = 0; ply < game.moves.length; ply++) {
+        const c = explainMove({ ply, game, analysis, opening, me })
+        const text = all(c)
+        expect(c.text.length, text).toBeGreaterThan(10)
+        expect(text).not.toMatch(/undefined|null|NaN|\s{2,}|\.\.|\s\./)
+        if (me === null) expect(text).not.toMatch(/\b(du|dein\w*|dir|dich)\b/i)
+      }
+  })
+})
