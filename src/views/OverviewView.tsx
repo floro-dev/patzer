@@ -67,7 +67,7 @@ function Overview(props: LoadedGame) {
         <section className="mb-8 rounded-m border border-edge bg-surface p-4" aria-live="polite">
           <p className="mb-3 font-semibold">{progress ? `Stockfish analysiert, ${Math.round(progress * 100)} %` : 'Analyse startet'}</p>
           <Progress value={progress} label="Analyse" />
-          <p className="mt-3 text-small text-muted">Du kannst die Züge schon durchgehen. Der Coach meldet sich, sobald er fertig ist.</p>
+          <p className="mt-3 text-small text-muted">Du kannst die Züge schon durchgehen. Die Erklärungen kommen, sobald die Analyse fertig ist.</p>
         </section>
       ) : (
         <>

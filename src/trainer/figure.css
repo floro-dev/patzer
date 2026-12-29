@@ -1,0 +1,104 @@
+.companion { display: block; width: 100%; height: auto; overflow: visible; clip-path: inset(-25% -25% 0 -25%); }
+.companion .c-cover-l, .companion .c-cheer-l, .companion .c-hold-l { transform-origin: 82px 0; }
+.companion .c-cover-r, .companion .c-cheer-r, .companion .c-hold-r { transform-origin: 158px 0; }
+.companion .c-hold-l { transform: translate(-30px, 216px) scale(0.8); }
+.companion .c-hold-r { transform: translate(30px, 216px) scale(0.8); }
+.companion[data-animal='nico'] :is(.c-cover-l, .c-cheer-l, .c-hold-l) { transform-origin: 90px 0; }
+.companion[data-animal='nico'] :is(.c-cover-r, .c-cheer-r, .c-hold-r) { transform-origin: 150px 0; }
+.companion .c-head { transform-origin: 120px 178px; }
+.companion .c-body { transform-origin: 120px 240px; }
+.companion .c-all { transform-origin: 120px 240px; }
+.companion .c-ear-l { transform-box: view-box; }
+
+@keyframes c-breathe { 50% { transform: scale(1.012, 1.02); } }
+@keyframes c-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes c-wag { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(13deg); } }
+@keyframes c-nod { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(5px) rotate(-1.5deg); } 60% { transform: translateY(-2px); } }
+@keyframes c-jump { 0%, 100% { transform: translateY(0) scale(1.04, 0.95); } 45% { transform: translateY(-20px) scale(0.98, 1.03); } }
+@keyframes c-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes c-proud { 0%, 100% { transform: rotate(0) translateY(0); } 25%, 60% { transform: rotate(-6deg) translateY(-4px); } }
+@keyframes c-tilt { 0%, 12%, 100% { transform: rotate(0); } 28%, 82% { transform: rotate(13deg); } }
+@keyframes c-worry { 0%, 100% { transform: translateY(5px) rotate(-2deg); } 50% { transform: translateY(8px) rotate(2deg); } }
+@keyframes c-shake { 0%, 32%, 68%, 84%, 100% { transform: rotate(0) translateY(0); } 38%, 50%, 62% { transform: rotate(-6deg) translateY(4px); } 44%, 56% { transform: rotate(6deg) translateY(4px); } }
+@keyframes c-cover-l { 0%, 16%, 100% { transform: translate(-6px, 260px) scale(1.12); } 32%, 90% { transform: translate(3px, 96px) rotate(4deg) scale(1.12); } }
+/* Kurz durch die Pfoten spicken */
+@keyframes c-cover-r { 0%, 16%, 100% { transform: translate(6px, 260px) scale(1.12); } 32%, 64%, 88% { transform: translate(-3px, 96px) rotate(-4deg) scale(1.12); } 71%, 80% { transform: translate(6px, 128px) rotate(-4deg) scale(1.12); } }
+/* Nico hat nur eine Pfote: Das zweite Auge kneift er zu und blinzelt kurz. */
+@keyframes c-shut { 0%, 29%, 70%, 81%, 95%, 100% { opacity: 0; } 30%, 69%, 82%, 94% { opacity: 1; } }
+@keyframes c-peek { 0%, 29%, 70%, 81%, 95%, 100% { opacity: 1; } 30%, 69%, 82%, 94% { opacity: 0; } }
+@keyframes c-cheer-l { 0%, 100% { transform: translate(-36px, 190px) rotate(-10deg); } 45% { transform: translate(-50px, 150px) rotate(-16deg); } }
+@keyframes c-cheer-r { 0%, 100% { transform: translate(36px, 190px) rotate(10deg); } 45% { transform: translate(50px, 150px) rotate(16deg); } }
+@keyframes c-spark { 0%, 100% { transform: scale(0) rotate(0); } 50% { transform: scale(1) rotate(45deg); } }
+@keyframes c-star { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes c-heart { 0% { opacity: 0; translate: 0 14px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 0 -26px; } }
+@keyframes c-question { 0%, 12%, 100% { transform: scale(0) rotate(-20deg); } 30%, 84% { transform: scale(1) rotate(8deg); } 56% { transform: scale(1.08) rotate(-6deg); } }
+@keyframes c-sweat { 0% { opacity: 0; transform: translateY(-10px); } 25%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(44px); } }
+@keyframes c-shock { 0%, 4%, 24%, 100% { opacity: 0; } 8%, 18% { opacity: 1; } }
+@keyframes c-fly { 0% { transform: translate(-50px, 60px) rotate(-30deg); } 50% { transform: translate(120px, 14px) rotate(140deg); } 100% { transform: translate(290px, 66px) rotate(300deg); } }
+@keyframes c-swim { 0% { transform: translate(290px, 56px); } 25% { transform: translate(200px, 24px) rotate(6deg); } 50% { transform: translate(120px, 26px) rotate(-6deg); } 100% { transform: translate(-50px, 60px); } }
+@keyframes c-follow { 0% { transform: translate(-5px, 1px); } 50% { transform: translate(0, -5px); } 100% { transform: translate(5px, 1px); } }
+@keyframes c-look { 0% { transform: rotate(-7deg); } 100% { transform: rotate(7deg); } }
+@keyframes c-read { 0%, 100% { transform: translate(-4px, 4px); } 45%, 55% { transform: translate(4px, 4px); } }
+@keyframes c-lick { 0%, 30%, 100% { transform: scaleY(0); } 42%, 58% { transform: scaleY(1) translateX(-4px); } 50% { transform: scaleY(1) translateX(5px); } 70% { transform: scaleY(0); } }
+@keyframes c-twitch { 0%, 80%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 92% { rotate: 3deg; } }
+
+.companion .c-body { animation: c-breathe 3.4s ease-in-out infinite; }
+.companion .c-blink { animation: c-blink 4.2s linear infinite; }
+.companion .c-tail { animation: c-wag 1.6s ease-in-out infinite; }
+.companion[data-animal='shoki'] .c-tail { animation-duration: 3.2s; }
+.companion .c-tag { animation: c-sway 1.7s ease-in-out infinite; }
+.companion .c-star { animation: c-star 0.7s ease-in-out infinite; transform-origin: 120px 100px; }
+.companion .c-spark { animation: c-spark 1.3s ease-in-out infinite; }
+.companion .c-heart { animation: c-heart 1.8s ease-out infinite; opacity: 0; }
+.companion .c-question { animation: c-question 3.6s ease-in-out infinite; }
+.companion .c-sweat { animation: c-sweat 2s ease-in infinite; }
+.companion .c-shock { animation: c-shock 4s linear infinite; }
+.companion .c-lick { animation: c-lick 2.6s ease-in-out infinite; }
+
+.companion .c-shut { animation: c-shut 4s linear infinite; }
+.companion .c-peek { animation: c-peek 4s linear infinite; }
+.companion .c-read { animation: c-read 2.8s ease-in-out infinite; }
+.companion .c-follow { animation: c-follow 2.4s ease-in-out infinite; }
+.companion .c-flyby { animation: c-fly 2.4s linear infinite; }
+
+.companion[data-mood='brilliant'] .c-all { animation: c-jump 0.72s cubic-bezier(0.3, 0, 0.5, 1) infinite; }
+.companion[data-mood='brilliant'] .c-tail, .companion[data-mood='best'] .c-tail { animation-duration: 0.5s; }
+.companion[data-mood='brilliant'] .c-cheer-l { animation: c-cheer-l 0.72s ease-in-out infinite; }
+.companion[data-mood='brilliant'] .c-cheer-r { animation: c-cheer-r 0.72s ease-in-out infinite; }
+.companion[data-mood='great'] .c-head { animation: c-proud 3s ease-in-out infinite; }
+.companion[data-mood='best'] .c-head { animation: c-sway 1.3s ease-in-out infinite; }
+.companion[data-mood='excellent'] .c-head { animation: c-nod 1.6s ease-in-out infinite; }
+.companion[data-mood='good'] .c-head { animation: c-nod 3.2s ease-in-out infinite; }
+.companion[data-mood='book'] .c-head { animation: c-look 2.8s ease-in-out infinite alternate; }
+.companion[data-mood='inaccuracy'] .c-head { animation: c-tilt 3.6s ease-in-out infinite; }
+.companion[data-mood='mistake'] .c-head { animation: c-worry 2.6s ease-in-out infinite; }
+.companion[data-mood='miss'] .c-head { animation: c-look 2.4s ease-in-out infinite; }
+.companion[data-mood='blunder'] .c-head { animation: c-shake 4s ease-in-out infinite; }
+.companion[data-mood='blunder'] .c-cover-l { animation: c-cover-l 4s cubic-bezier(0.3, 0, 0.2, 1) infinite; }
+.companion[data-mood='blunder'] .c-cover-r { animation: c-cover-r 4s cubic-bezier(0.3, 0, 0.2, 1) infinite; }
+/* Der Fisch schwimmt von rechts nach links, Shokis Blick folgt ihm. */
+.companion[data-animal='shoki'] .c-flyby { animation-name: c-swim; animation-timing-function: ease-in-out; }
+.companion[data-animal='shoki'][data-mood='miss'] .c-follow, .companion[data-animal='shoki'][data-mood='miss'] .c-head { animation-direction: reverse; }
+
+/* Die eigentliche Reaktion läuft `--loops`-mal. Atmen, Blinzeln und Schwanzwedeln gehen immer weiter. */
+.companion :is(.c-all, .c-head, .c-star, .c-spark, .c-heart, .c-question, .c-sweat, .c-shock, .c-lick, .c-read, .c-follow, .c-flyby, .c-shut, .c-peek, .c-cover-l, .c-cover-r, .c-cheer-l, .c-cheer-r) {
+  animation-iteration-count: var(--loops) !important;
+  animation-fill-mode: both !important;
+}
+
+/* Ruhige Fassung: Ausdruck bleibt, Bewegung entfällt. */
+@media (prefers-reduced-motion: reduce) {
+  .companion * { animation: none !important; }
+  .companion .c-heart { opacity: 1; }
+  .companion .c-peek { opacity: 0; }
+  .companion .c-lick { transform: none; }
+  .companion .c-flyby { transform: translate(196px, 30px) rotate(-20deg); }
+  .companion .c-cover-l { transform: translate(3px, 96px) rotate(4deg) scale(1.12); }
+  .companion .c-cover-r { transform: translate(6px, 128px) rotate(-4deg) scale(1.12); }
+  .companion .c-cheer-l { transform: translate(-50px, 150px) rotate(-16deg); }
+  .companion .c-cheer-r { transform: translate(50px, 150px) rotate(16deg); }
+}
+
+/* Mit nur einer Pfote legt Nico sie quer über das Auge. */
+@keyframes c-cover-nico { 0%, 16%, 100% { transform: translate(-10px, 260px) scale(1.2); } 32%, 90% { transform: translate(4px, 100px) rotate(6deg) scale(1.2); } }
+.companion[data-animal='nico'][data-mood='blunder'] .c-cover-l { animation-name: c-cover-nico; }

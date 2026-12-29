@@ -12,6 +12,7 @@ import { other } from '../chess/types'
 import { describeLine, explainMove } from '../coach/coach'
 import { useLiveEval } from '../engine/live'
 import { go, href } from '../router'
+import { Quip, Speech } from '../trainer/Trainer'
 import { GameProblem } from './OverviewView'
 import { useGame, type LoadedGame } from './useGame'
 
@@ -107,6 +108,7 @@ function Walk({ meta, game, opening, analysis, checking, progress, ply }: Loaded
       <p className="flex h-8 items-center gap-2 px-4 text-small">
         <span className="truncate font-semibold">{meta.myColor === color ? `${p.name} (du)` : p.name}</span>
         {p.rating && <span className="font-mono text-muted">{p.rating}</span>}
+        {color === orientation && score && <span className="ml-auto font-mono text-body font-semibold tracking-tighter" aria-label={`Bewertung ${formatScore(score)}`}>{formatScore(score)}</span>}
       </p>
     )
   }
@@ -132,23 +134,25 @@ function Walk({ meta, game, opening, analysis, checking, progress, ply }: Loaded
         {player(orientation)}
       </section>
 
-      <section ref={panel} aria-label="Coach" aria-live="polite" className="min-h-0 overflow-y-auto overscroll-contain border-t border-line px-4 py-3 lg:border-t-0 lg:pt-22">
+      <section ref={panel} aria-label="Coach" aria-live="polite" className="min-h-0 overflow-y-auto overscroll-contain border-t border-line px-4 pt-3 lg:border-t-0 lg:pt-22">
         {variation ? (
-          <VariationText variation={variation} live={live} me={meta.myColor} onJump={(cursor) => setVariation({ ...variation, cursor })} />
+          <Speech mood="good" play="variante" below={<VariationText variation={variation} live={live} me={meta.myColor} onJump={(cursor) => setVariation({ ...variation, cursor })} />}>
+            <h2 className="font-bold">So könnte es weitergehen</h2>
+          </Speech>
         ) : checking ? null : !analysis ? (
-          <p className="text-muted">{progress ? `Stockfish analysiert, ${Math.round(progress * 100)} %.` : 'Die Analyse startet.'} Der Coach meldet sich, sobald sie fertig ist.</p>
+          <Speech mood="book" play="warten"><p>{progress ? `Stockfish analysiert, ${Math.round(progress * 100)} %.` : 'Die Analyse startet.'} Gleich kann ich dir mehr sagen.</p></Speech>
         ) : comment && cls ? (
-          <>
-            <header className="mb-2 flex items-center gap-3">
-              <ClassBadge cls={cls} size="28px" />
-              <h2 className="min-w-0 flex-1 text-title leading-6"><MoveText text={comment.headline} /></h2>
-              <span className="font-mono tracking-tighter text-muted">{formatScore(analysis.evals[ply])}</span>
-            </header>
-            <p><MoveText text={comment.text} /></p>
-            {comment.better && <p className="mt-2 text-muted"><MoveText text={comment.better} /></p>}
-            {showBest && <Button variant="quiet" className="-ml-2" onClick={() => extend({ sans: [], ucis: [], fens: [game.fens[ply - 1]], cursor: 0 }, best.pv, 1)}>Zeig mir, wie es weitergeht</Button>}
-          </>
-        ) : <p className="text-muted">Tippe auf Weiter, um die Partie Zug für Zug durchzugehen.</p>}
+          <Speech mood={cls} play={ply} below={
+            <>
+              <p><MoveText text={comment.text} /></p>
+              {comment.better && <p className="mt-2 text-muted"><MoveText text={comment.better} /></p>}
+              {showBest && <Button variant="quiet" className="-ml-2" onClick={() => extend({ sans: [], ucis: [], fens: [game.fens[ply - 1]], cursor: 0 }, best.pv, 1)}>Zeig mir, wie es weitergeht</Button>}
+            </>
+          }>
+            <h2 className="flex items-center gap-2 font-bold"><ClassBadge cls={cls} size="24px" /><span className="min-w-0"><MoveText text={comment.headline} /></span></h2>
+            <Quip mood={cls} rival={!!meta.myColor && played.color !== meta.myColor} />
+          </Speech>
+        ) : <Speech mood="good" play="anfang"><p>Tippe auf Weiter, um die Partie Zug für Zug durchzugehen.</p></Speech>}
       </section>
 
       <nav aria-label="Züge" className="border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:border-t-0">
@@ -174,10 +178,6 @@ function VariationText({ variation: v, live, me, onJump }: { variation: Variatio
   const next = live?.lines[0] ? describeLine(v.fens[v.cursor], live.lines[0], me) : null
   return (
     <>
-      <header className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="text-title">So könnte es weitergehen</h2>
-        {live && <span className="font-mono tracking-tighter text-muted">{formatScore(live)}</span>}
-      </header>
       <ol className="mb-2 flex flex-wrap gap-1">
         {v.sans.map((san, i) => (
           <li key={i}><button type="button" aria-current={v.cursor === i + 1 ? 'step' : undefined} onClick={() => onJump(i + 1)}

@@ -51,6 +51,8 @@
     color: var(--text);
     font: 400 17px/24px var(--font-ui);
     overscroll-behavior: none;
+    /* Wächst der Text unter dem Brett, bleibt das Brett stehen, nicht die Knöpfe. */
+    overflow-anchor: none;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
@@ -126,6 +128,21 @@
   letter-spacing: -0.04em;
 }
 .badge svg { width: 66%; height: 66%; }
+
+/* ---------- Sprechblase des Trainers ---------- */
+.speech { position: relative; }
+.speech::before {
+  content: '';
+  position: absolute;
+  bottom: clamp(8px, 50% - 6px, 24px);
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--edge);
+  border-width: 0 0 1px 1px;
+  background: var(--surface);
+  transform: rotate(45deg);
+}
 
 /* ---------- Dialog ---------- */
 .sheet {

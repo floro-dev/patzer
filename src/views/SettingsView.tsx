@@ -9,6 +9,7 @@ import { settings, updateSettings } from '../data/settings'
 import { LEVELS, type AnalysisLevel } from '../engine/analyzeGame'
 import { plural } from '../format'
 import { href } from '../router'
+import { TrainerChoice } from '../trainer/Trainer'
 
 export function SettingsView() {
   const s = settings.use()
@@ -54,6 +55,11 @@ export function SettingsView() {
   return (
     <Page title="Einstellungen" back={{ href: href.games, label: 'Partien' }}>
       <div className="mb-8 grid gap-8">
+        <section>
+          <h2 className="mb-2 font-semibold">Dein Trainer</h2>
+          <TrainerChoice value={s.trainer ?? 'none'} onChange={(trainer) => updateSettings({ trainer })} />
+          {s.trainer !== 'none' && <Button variant="quiet" className="mt-2 w-full" onClick={() => updateSettings({ trainer: 'none' })}>Ohne Trainer spielen</Button>}
+        </section>
         <Field label="Dein Chess.com-Name" value={names} onChange={(e) => setNames(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false}
           hint="Daran erkennt die App deine Farbe. Mehrere Namen trennst du mit Komma." onBlur={() => updateSettings({ usernames: names.split(',').map((n) => n.trim()).filter(Boolean) })} />
         <div>

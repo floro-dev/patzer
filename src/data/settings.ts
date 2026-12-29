@@ -1,4 +1,5 @@
 import type { AnalysisLevel } from '../engine/analyzeGame'
+import type { Animal } from '../trainer/Figure'
 import { createStore } from './store'
 
 export interface Settings {
@@ -11,11 +12,13 @@ export interface Settings {
   installHintDismissed: boolean
   /** Zuletzt gewählte Anzahl beim Import */
   importCount: 10 | 50 | 100
+  /** null = noch nicht gefragt */
+  trainer: Animal | 'none' | null
 }
 
 // Schlüssel aus der Zeit vor der Umbenennung, damit Einstellungen erhalten bleiben
 const KEY = 'patzer-settings'
-const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10 }
+const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null }
 
 function load(): Settings {
   try {

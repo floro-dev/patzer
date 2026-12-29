@@ -12,6 +12,8 @@ import { progress, recordAnswer, recordSetup, useTree } from '../data/training'
 import { judge } from '../data/puzzles'
 import { evaluateNow } from '../engine/live'
 import { go, href } from '../router'
+import type { Mood } from '../trainer/Figure'
+import { Quip, Speech } from '../trainer/Trainer'
 import type { OpeningDef } from '../training/openings'
 import { nextLine, setupPositions, type TrainingNode, type TrainingTree } from '../training/tree'
 
@@ -20,7 +22,7 @@ const RIGHT = 'var(--c-brilliant)'
 const WRONG = 'var(--c-blunder)'
 
 /** Gemeinsames Gerüst: Kopf mit Fortschritt, Brett, Erklärung, Knöpfe. */
-function Lesson({ def, done, total, board, children, actions }: { def: OpeningDef; done: number; total: number; board: ReactNode; children: ReactNode; actions: ReactNode }) {
+function Lesson({ def, done, total, mood, board, children, actions }: { def: OpeningDef; done: number; total: number; mood: Mood; board: ReactNode; children: ReactNode; actions: ReactNode }) {
   return (
     <main className="mx-auto grid h-dvh max-w-[600px] grid-rows-[auto_auto_minmax(0,1fr)_auto] pt-[env(safe-area-inset-top)]">
       <header className="px-4 pb-3">
@@ -33,7 +35,7 @@ function Lesson({ def, done, total, board, children, actions }: { def: OpeningDe
         </div>
       </header>
       <div className="mx-auto grid w-full max-w-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-316px)] min-w-[min(100%,296px)] justify-items-center">{board}</div>
-      <section aria-live="polite" className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-2">{children}</section>
+      <section aria-live="polite" className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-3"><Speech mood={mood} play={def.id}>{children}</Speech></section>
       <div className="grid auto-cols-fr grid-flow-col gap-3 border-t border-line px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">{actions}</div>
     </main>
   )
@@ -88,11 +90,12 @@ export function SetupLesson({ def }: { def: OpeningDef }) {
   if (finished) {
     const perfect = !guided && slips === 0
     return (
-      <Lesson def={def} done={positions.length} total={positions.length} board={<Board fen={positions.at(-1)!.after} orientation={def.color} />}
+      <Lesson def={def} done={positions.length} total={positions.length} mood={perfect ? 'brilliant' : 'excellent'} board={<Board fen={positions.at(-1)!.after} orientation={def.color} />}
         actions={guided || !perfect
           ? <><Button className="min-h-13" onClick={() => go(href.opening(def.id))}>Später</Button><Button variant="primary" onClick={() => restart(false)}>{guided ? 'Jetzt auswendig' : 'Noch einmal'}</Button></>
           : <><Button className="min-h-13" onClick={() => go(href.opening(def.id))}>Fertig</Button><Button variant="primary" onClick={() => go(href.replies(def.id))}>Weiter üben</Button></>}>
         <h2 className="mb-2 text-title">{guided ? 'So sieht der Aufbau aus' : perfect ? 'Auswendig und ohne Fehler' : 'Fast geschafft'}</h2>
+        {perfect && <Quip mood="brilliant" />}
         <p>{guided ? 'Alle Figuren stehen, wo sie hingehören. Schaffst du es auch ohne Pfeile?' : perfect ? 'Der Aufbau sitzt. Als Nächstes lernst du, wie du auf echte Gegnerzüge reagierst.' : `${slips === 1 ? 'Einmal' : `${slips}-mal`} hat ein Zug noch nicht gestimmt. Eine Runde mehr, dann sitzt es.`}</p>
       </Lesson>
     )
@@ -100,7 +103,7 @@ export function SetupLesson({ def }: { def: OpeningDef }) {
 
   const arrows: Arrow[] = showArrow ? [{ uci: current.uci, color: GOOD }] : []
   return (
-    <Lesson def={def} done={index} total={positions.length}
+    <Lesson def={def} done={index} total={positions.length} mood={phase === 'wrong' ? 'inaccuracy' : phase === 'right' && !guided ? 'excellent' : 'good'}
       board={<Board fen={phase === 'right' ? current.after : current.fen} orientation={def.color} interactive={phase !== 'right'} onMove={onMove} arrows={arrows}
         lastMove={phase === 'right' ? (current.reply ?? current.uci) : positions[index - 1]?.uci} lastMoveColor={phase === 'right' && !current.reply ? RIGHT : undefined} />}
       actions={guided
@@ -218,7 +221,7 @@ function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
   const known = tree.nodes.filter((n) => (boxes[n.key] ?? 0) >= 1).length
   if (finished)
     return (
-      <Lesson def={def} done={known} total={tree.nodes.length} board={<Board fen={after} orientation={def.color} lastMove={node.uci} />}
+      <Lesson def={def} done={known} total={tree.nodes.length} mood={fresh ? 'excellent' : 'brilliant'} board={<Board fen={after} orientation={def.color} lastMove={node.uci} />}
         actions={<><Button className="min-h-13" onClick={() => go(href.opening(def.id))}>Fertig</Button>
           <Button variant="primary" onClick={() => { setLine(nextLine(tree, progress.get().boxes)); setIndex(0); setFresh(false); setPhase({ step: 'opponent' }) }}>{fresh ? 'Jetzt auswendig' : 'Nächste Linie'}</Button></>}>
         <h2 className="mb-2 text-title">{fresh ? 'So läuft diese Linie' : 'Linie geschafft'}</h2>
@@ -249,6 +252,7 @@ function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
   )
   return (
     <Lesson def={def} done={known} total={tree.nodes.length} board={board}
+      mood={phase.step === 'checking' ? 'book' : phase.step === 'other' ? (phase.good ? 'good' : 'inaccuracy') : phase.step === 'right' && phase.explain ? (node.opponent?.mistake ? 'great' : 'best') : 'good'}
       actions={phase.step === 'right' && phase.explain
         ? <Button variant="primary" onClick={() => { setPhase({ step: 'opponent' }); setIndex(index + 1) }}>Weiter</Button>
         : phase.step === 'other'

@@ -3,6 +3,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button, Icon, type IconName } from './components/ui'
 import { library, loadLibrary } from './data/library'
 import { settings } from './data/settings'
+import { TrainerWelcome } from './trainer/Trainer'
 import { href, parseRoute, useHash, type Route } from './router'
 import { openingById } from './training/openings'
 import { GamesView } from './views/GamesView'
@@ -72,15 +73,16 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = parseRoute(useHash())
   const { ready } = library.use()
+  const { trainer } = settings.use()
   useTheme()
   useEffect(() => void loadLibrary(), [])
   useEffect(() => { scrollTo(0, 0) }, [route.view])
   // Die Hauptnavigation erscheint nur auf den vier Startseiten. Unterseiten haben einen Zurück-Link.
-  const tabs = ready && TABS.some((t) => t.view === route.view) && !(route.view === 'practice' && route.gameId)
+  const tabs = ready && trainer !== null && TABS.some((t) => t.view === route.view) && !(route.view === 'practice' && route.gameId)
 
   return (
     <>
-      <Screen route={route} />
+      {trainer === null ? <TrainerWelcome /> : <Screen route={route} />}
       <UpdatePrompt />
       {tabs && (
         <nav aria-label="Hauptbereiche" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">

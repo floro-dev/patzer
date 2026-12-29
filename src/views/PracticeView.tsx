@@ -14,6 +14,8 @@ import { judge, reviewPuzzle } from '../data/puzzles'
 import { evaluateNow } from '../engine/live'
 import { formatDate, plural } from '../format'
 import { href } from '../router'
+import { Quip, Speech } from '../trainer/Trainer'
+import type { Mood } from '../trainer/Figure'
 
 export function PracticeView({ gameId }: { gameId?: string }) {
   const { ready, puzzles, games } = library.use()
@@ -53,6 +55,9 @@ export function PracticeView({ gameId }: { gameId?: string }) {
     </Page>
   )
 }
+
+/** Reaktion des Trainers je Schritt */
+const MOOD: Record<Phase['step'], Mood> = { solve: 'good', checking: 'book', solved: 'best', wrong: 'mistake', close: 'inaccuracy', revealed: 'book' }
 
 type Phase =
   | { step: 'solve' }
@@ -134,7 +139,8 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
           hint={hint && phase.step === 'solve' ? puzzle.best.pv[0].slice(0, 2) : undefined}
           arrows={phase.step === 'revealed' ? [{ uci: puzzle.best.pv[0], color: 'var(--c-best)' }] : []} />
       </div>
-      <section aria-live="polite" className="min-h-34 pt-5">
+      <section aria-live="polite" className="mt-5">
+        <Speech mood={MOOD[phase.step]} play={puzzle.id}>
         {phase.step === 'solve' && (
           <>
             <h2 className="mb-2 text-title">Finde einen besseren Zug für {puzzle.color === 'w' ? 'Weiß' : 'Schwarz'}</h2>
@@ -142,17 +148,19 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
           </>
         )}
         {phase.step === 'checking' && <p className="flex items-center gap-3 text-title font-bold"><span className="spinner" aria-hidden />Dein Zug wird geprüft</p>}
-        {phase.step === 'solved' && <><h2 className="mb-2 text-title">{clean.current ? 'Richtig!' : 'Richtig, wenn auch mit Umweg'}</h2><p><MoveText text={phase.text} /></p></>}
+        {phase.step === 'solved' && <><h2 className="mb-2 text-title">{clean.current ? 'Richtig!' : 'Richtig, wenn auch mit Umweg'}</h2><Quip mood={clean.current ? 'best' : 'good'} /><p><MoveText text={phase.text} /></p></>}
         {(phase.step === 'wrong' || phase.step === 'close') && (
           <>
             <h2 className="mb-2 text-title"><MoveText text={mv(phase.san)} /> {phase.step === 'close' ? 'ist brauchbar, aber es geht besser' : 'ist nicht der richtige Zug'}</h2>
+            <Quip mood={MOOD[phase.step]} />
             {phase.reply && <p>Die beste Antwort darauf: <MoveText text={phase.reply} /></p>}
           </>
         )}
         {phase.step === 'revealed' && <><h2 className="mb-2 text-title">Die Lösung</h2><p><MoveText text={best?.text ?? ''} /></p></>}
         {error && <Notice tone="error">{error}</Notice>}
+        </Speech>
       </section>
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-2 grid grid-cols-2 gap-3">
         {over ? (
           <>
             <Button variant="primary" onClick={onNext}>{others > 0 ? 'Nächste' : 'Fertig'}</Button>
