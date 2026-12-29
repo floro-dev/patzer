@@ -1,6 +1,6 @@
 # ChessCompanion
 
-Private Schach-App fürs iPhone: Partien importieren, mit Stockfish analysieren, einen deutschen Coach lesen, Eröffnungen auswerten und aus eigenen Fehlern Aufgaben lösen. Alles läuft auf dem Gerät. Es gibt keinen Server, keine API-Schlüssel und keine laufenden Kosten.
+Private Schach-App fürs iPhone: Partien importieren, mit Stockfish analysieren, einen deutschen Coach lesen, aus eigenen Fehlern Aufgaben lösen und Eröffnungen trainieren. Alles läuft auf dem Gerät. Es gibt keinen Server, keine API-Schlüssel und keine laufenden Kosten.
 
 Ins Internet geht die App nur beim Import über die öffentliche Chess.com-Schnittstelle.
 
@@ -40,6 +40,7 @@ npm run dev        # Entwicklungsserver
 npm test           # Tests, inklusive echter Stockfish-Analysen
 npm run build      # Typprüfung und statischer Build nach dist/
 npm run openings   # Eröffnungsbuch aus scripts/openings/*.tsv neu erzeugen
+npm run training   # Eröffnungstraining aus scripts/openings/replies.json neu erzeugen
 ```
 
 Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schriften und Abstände sind in [DESIGN.md](DESIGN.md) beschrieben und stehen als Tokens in `src/styles/tokens.css`.
@@ -54,10 +55,26 @@ Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schri
 | `src/chess/pgn.ts`, `openings.ts` | PGN-Import und Eröffnungsbuch (3865 Namen) |
 | `src/coach/coach.ts` | Regeln, die Motive in deutsche Sätze übersetzen |
 | `src/coach/grammar.ts` | Fälle, Artikel und Ansprache („deinen Springer auf e5“) |
+| `src/training/` | Eröffnungstraining: 14 Eröffnungen mit Begründungen, Zugbaum, Auswahl der nächsten Linie |
 | `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse |
 | `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
 | `src/styles/tokens.css` | Design-Tokens, Beschreibung in `DESIGN.md` |
 | `src/components/`, `src/views/` | Oberfläche |
+
+### Woher die Gegnerzüge im Eröffnungstraining kommen
+
+Die Häufigkeiten stammen aus 2 Millionen Partien der gemeinfreien [Lichess-Datenbank](https://database.lichess.org) (November 2026, ohne Bullet). Als Einsteiger zählen Partien mit einer Durchschnittswertung bis 1300. Zu jeder Stellung wählt `scripts/build-training.mjs` deinen Zug so:
+
+1. An den Weggabelungen, die die Eröffnung ausmachen, ist er festgelegt (`steer` in `src/training/openings.ts`).
+2. Sonst kommt der nächste Zug des Aufbaus, wenn Stockfish ihn für praktisch gleich gut hält.
+3. Sonst der beliebteste gute Zug starker Spieler, sonst der beste Zug von Stockfish.
+
+Neu erzeugen:
+
+```bash
+curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst | zstd -dc | node scripts/collect-replies.mjs
+npm run training
+```
 
 ### Wie Züge bewertet werden
 
@@ -78,7 +95,7 @@ Die Schwellen stehen in `classifyMove`. Chess.com nutzt eigene, nicht veröffent
 
 ## Lizenzen
 
-Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) (CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
+Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) und Partien der [Lichess-Datenbank](https://database.lichess.org) (beide CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
 
 **Ausnahme:** Die Figuren in `public/pieces` („Maestro“ von sadsnake1, über Lichess) stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de). Sie dürfen nur nichtkommerziell verwendet werden.
 

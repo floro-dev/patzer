@@ -77,7 +77,7 @@ export function SettingsView() {
           <Button onClick={backup} disabled={!games.length}>Sicherung speichern</Button>
           <input ref={file} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f) }} />
           <Button onClick={() => file.current?.click()}>Sicherung laden</Button>
-          <Button variant="danger" disabled={!games.length} onClick={() => { if (!confirm) return setConfirm(true); setConfirm(false); void wipe().then(() => setMessage({ tone: 'info', text: 'Alle Partien, Analysen und Aufgaben sind gelöscht.' })) }}>
+          <Button variant="danger" disabled={!games.length} onClick={() => { if (!confirm) return setConfirm(true); setConfirm(false); void wipe().then(() => setMessage({ tone: 'info', text: 'Alle Partien, Analysen, Aufgaben und dein Lernstand sind gelöscht.' })) }}>
             {confirm ? 'Wirklich alles löschen?' : 'Alles löschen'}
           </Button>
           {message && <Notice tone={message.tone}>{message.text}</Notice>}

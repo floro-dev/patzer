@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { findOpening } from '../src/chess/openings'
 import { parseGame } from '../src/chess/pgn'
 import type { Color } from '../src/chess/types'
-import { explainMove, type Comment } from '../src/coach/coach'
+import { describeLine, explainMove, type Comment } from '../src/coach/coach'
 import { Voice } from '../src/coach/grammar'
 import { analyzeGame } from '../src/engine/analyzeGame'
 import { nodeEngine } from './nodeEngine'
@@ -16,6 +16,16 @@ describe('Grammatik', () => {
     expect(v.piece('q', 'b', 'nom')).toBe('die gegnerische Dame')
     expect(new Voice(null).piece('r', 'b', 'akk')).toBe('den schwarzen Turm')
     expect(new Voice(null).piece('q', 'w', 'dat')).toBe('der weißen Dame')
+  })
+})
+
+describe('Varianten beschreiben', () => {
+  it('unterscheidet Zurückholen von Gewinnen', () => {
+    // Angenommenes Damengambit: Weiß liegt einen Bauern zurück und holt ihn nur wieder.
+    const back = describeLine('rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3', { cp: 30, pv: ['e2e3', 'g8f6', 'f1c4', 'e7e6'] }, 'w')!
+    expect(back.text).toBe('⟦e3⟧ holt einen Bauern zurück.')
+    const win = describeLine('4k3/8/8/p7/8/8/8/3QK3 w - - 0 1', { cp: 900, pv: ['d1a4', 'e8e7', 'a4a5', 'e7e6'] }, 'w')!
+    expect(win.text).toMatch(/gewinnt einen Bauern/)
   })
 })
 

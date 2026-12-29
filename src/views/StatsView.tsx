@@ -27,21 +27,21 @@ function Filters({ games }: { games: GameMeta[] }) {
   )
 }
 
-export function OpeningsView() {
+export function StatsView() {
   const { ready, games } = library.use()
   const active = filter.use()
   const stats = useMemo(() => openingStats(filterGames(games, active)), [games, active])
   if (!ready) return null
   if (!games.some((g) => outcome(g)))
     return (
-      <Page title="Eröffnungen">
+      <Page title="Statistik">
         <Empty title="Noch nichts auszuwerten" action={<LinkButton variant="primary" href={href.import}>Partien holen</LinkButton>}>
           Sobald Partien da sind, siehst du hier, mit welchen Eröffnungen du Punkte holst.
         </Empty>
       </Page>
     )
   return (
-    <Page title="Eröffnungen">
+    <Page title="Statistik">
       <Filters games={games} />
       {stats.length === 0 ? <p className="text-muted">Mit dieser Auswahl gibt es noch keine Partien.</p> : (
         <>
@@ -101,7 +101,7 @@ export function ExplorerView() {
   if (!ready) return null
 
   return (
-    <Page title="Meine Züge" back={{ href: href.openings, label: 'Eröffnungen' }}>
+    <Page title="Meine Züge" back={{ href: href.stats, label: 'Statistik' }}>
       <Choice hideLabel label="Farbe" value={active.color} onChange={(c) => { filter.set({ color: c }); setPath([]) }} options={[{ value: 'w', label: 'Mit Weiß' }, { value: 'b', label: 'Mit Schwarz' }, { value: 'all', label: 'Beide' }]} />
       <div className="-mx-4 mt-4 grid justify-items-center sm:mx-0">
         <Board fen={fens.at(-1)!} orientation={active.color === 'b' ? 'b' : 'w'} interactive lastMove={last} label="Stellung im Zugbaum"

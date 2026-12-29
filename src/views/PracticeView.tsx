@@ -35,7 +35,7 @@ export function PracticeView({ gameId }: { gameId?: string }) {
   const upcoming = pool.filter((p) => p.due > Date.now()).sort((a, b) => a.due - b.due)[0]
 
   return (
-    <Page title="Üben" back={gameId ? { href: href.overview(gameId), label: 'Zur Partie' } : undefined} action={due.length > 0 && <span className="text-muted">noch <span className="font-mono">{due.length}</span></span>}>
+    <Page title="Aufgaben" back={gameId ? { href: href.overview(gameId), label: 'Zur Partie' } : undefined} action={due.length > 0 && <span className="text-muted">noch <span className="font-mono">{due.length}</span></span>}>
       {puzzle ? <Solve key={puzzle.id} puzzle={puzzle} myColor={games.find((g) => g.id === puzzle.gameId)?.myColor} others={due.filter((p) => p.id !== puzzle.id).length} onNext={next} />
         : again > 0 ? (
           <Empty title="Runde geschafft" action={<Button variant="primary" onClick={() => setDone(new Set())}>Noch einmal versuchen</Button>}>

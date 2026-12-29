@@ -57,7 +57,7 @@ export function ImportForm() {
 /** Erster Start: nur das Nötigste. */
 export function Welcome() {
   return (
-    <main className="mx-auto w-full max-w-[600px] px-4 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
+    <main className="mx-auto w-full max-w-[600px] px-4 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+104px)]">
       <InstallHint />
       <h1 className="mb-2 text-display">{APP_NAME}</h1>
       <p className="mb-8 max-w-[38ch] text-muted">Verstehe deine Partien und lerne aus deinen Fehlern. Alles bleibt auf diesem Gerät.</p>

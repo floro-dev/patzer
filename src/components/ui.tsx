@@ -10,6 +10,8 @@ const PATHS = {
   down: 'M5 9l7 7 7-7',
   flip: 'M8 4v15M8 4L4 8M8 4l4 4M16 20V5M16 20l4-4M16 20l-4-4',
   close: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 13l5 5L19 7',
+  stats: 'M5 20V11M12 20V4M19 20v-6',
   share: 'M12 15V4M8 7l4-4 4 4M7 11H5v10h14V11h-2',
 }
 export type IconName = keyof typeof PATHS

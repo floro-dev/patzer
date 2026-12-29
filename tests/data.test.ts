@@ -70,16 +70,43 @@ describe('IndexedDB', () => {
     const games = await sample()
     await db.putGames(games)
     await db.putAnalysis(games[0].meta, { gameId: games[0].meta.id, version: 1 } as GameAnalysis, [])
+    await db.putTraining({ setup: { london: 2 }, boxes: { x: 1 } })
     const backup = JSON.parse(JSON.stringify(await db.exportBackup()))
     await db.deleteGame(games[0].meta.id)
     expect(await db.allGames()).toHaveLength(2)
     expect(await db.getAnalysis(games[0].meta.id)).toBeUndefined()
     await db.clearAll()
+    expect(await db.getTraining()).toBeUndefined()
     expect(await db.restoreBackup(backup)).toBe(3)
     expect(await db.getPgn(games[0].meta.id)).toContain('1. e4 c5')
+    expect(await db.getTraining()).toEqual({ setup: { london: 2 }, boxes: { x: 1 } })
     expect(backup.app).toBe('chesscompanion')
     expect(await db.restoreBackup({ ...backup, app: 'patzer' })).toBe(3) // Sicherungen aus der Zeit vor der Umbenennung
     await expect(db.restoreBackup({ foo: 1 })).rejects.toThrow(/keine ChessCompanion-Sicherung/)
+  })
+})
+
+describe('Umstieg auf die neue Datenbank', () => {
+  it('ergänzt den Lernstand, ohne vorhandene Partien anzufassen', async () => {
+    const { IDBFactory } = await import('fake-indexeddb')
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    vi.resetModules()
+    const { openDB } = await import('idb')
+    const old = await openDB('patzer', 1, {
+      upgrade(d) {
+        d.createObjectStore('games', { keyPath: 'id' })
+        d.createObjectStore('pgns')
+        d.createObjectStore('analyses', { keyPath: 'gameId' })
+        d.createObjectStore('puzzles', { keyPath: 'id' }).createIndex('gameId', 'gameId')
+      },
+    })
+    await old.put('games', { id: 'alt' })
+    old.close()
+    const fresh = await import('../src/data/db')
+    expect(await fresh.allGames()).toEqual([{ id: 'alt' }])
+    await fresh.putTraining({ setup: {}, boxes: { a: 1 } })
+    expect((await fresh.getTraining())!.boxes.a).toBe(1)
+    vi.unstubAllGlobals()
   })
 })
 

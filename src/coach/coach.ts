@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { fileOf, isEndgame, rankOf, squareName, VALUE } from '../chess/board'
+import { fileOf, isEndgame, material, rankOf, squareName, VALUE } from '../chess/board'
 import { mateFor, winChance } from '../chess/evaluation'
 import { analyzeMove, type MaterialSwing, type MatePattern, type MoveFacts } from '../chess/motifs'
 import type { OpeningInfo } from '../chess/openings'
@@ -226,6 +226,9 @@ export function describeLine(fen: string, line: EngineLine | undefined, me: Colo
   const mate = mateFor(line, f.color)
   const gain = f.material.net >= 1 ? materialPhrase(f.material) : null
   const [idea] = tacticalIdeas(f, v)
+  // Wer gerade Material zurückliegt und es nur ausgleicht, gewinnt nichts, er holt es zurück.
+  const behind = material(f.boardBefore, f.color) - material(f.boardBefore, other(f.color))
+  const gains = behind < 0 && behind + f.material.net <= 0 ? `holt ${gain} zurück` : `gewinnt ${gain}`
   let text: string
   if (mateFor(line, other(f.color))) text = `${mv(f.san)} zögert das Matt am längsten hinaus`
   else if (f.mate) text = `${mv(f.san)} ${idea.text}`
@@ -235,8 +238,8 @@ export function describeLine(fen: string, line: EngineLine | undefined, me: Colo
     if (idea && idea.tag !== PATTERN[pattern]) text += `, der Zug ${idea.text}`
   } else if (idea) {
     text = `${mv(f.san)} ${idea.text}`
-    if (gain && !idea.complete && idea.tag !== 'Materialgewinn') text += ` und gewinnt ${gain}`
-  } else if (gain) text = `${mv(f.san)} gewinnt ${gain}`
+    if (gain && !idea.complete && idea.tag !== 'Materialgewinn') text += ` und ${gains}`
+  } else if (gain) text = `${mv(f.san)} ${gains}`
   else {
     const [quiet] = positionalIdeas(f, v, Number(fen.split(' ')[5]) * 2)
     text = quiet ? `${mv(f.san)} ${quiet.text}` : `${mv(f.san)} hält die Stellung am besten zusammen`

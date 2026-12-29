@@ -4,18 +4,22 @@ import { Button, Icon, type IconName } from './components/ui'
 import { library, loadLibrary } from './data/library'
 import { settings } from './data/settings'
 import { href, parseRoute, useHash, type Route } from './router'
+import { openingById } from './training/openings'
 import { GamesView } from './views/GamesView'
 import { ImportView, PgnView } from './views/ImportView'
-import { ExplorerView, OpeningsView } from './views/OpeningsView'
+import { ExplorerView, StatsView } from './views/StatsView'
+import { RepliesLesson, SetupLesson } from './views/LessonView'
 import { OverviewView } from './views/OverviewView'
 import { PracticeView } from './views/PracticeView'
 import { SettingsView } from './views/SettingsView'
+import { OpeningView, TrainingView, UnknownOpening } from './views/TrainingView'
 import { WalkView } from './views/WalkView'
 
 const TABS: { view: Route['view']; to: string; label: string; icon: IconName }[] = [
   { view: 'games', to: href.games, label: 'Partien', icon: 'games' },
-  { view: 'practice', to: href.practice(), label: 'Üben', icon: 'practice' },
-  { view: 'openings', to: href.openings, label: 'Eröffnungen', icon: 'openings' },
+  { view: 'practice', to: href.practice(), label: 'Aufgaben', icon: 'practice' },
+  { view: 'training', to: href.training, label: 'Eröffnungen', icon: 'openings' },
+  { view: 'stats', to: href.stats, label: 'Statistik', icon: 'stats' },
 ]
 
 function useTheme() {
@@ -50,7 +54,15 @@ function Screen({ route }: { route: Route }) {
     case 'pgn': return <PgnView />
     case 'overview': return <OverviewView id={route.id} />
     case 'walk': return <WalkView id={route.id} ply={route.ply} />
-    case 'openings': return <OpeningsView />
+    case 'training': return <TrainingView />
+    case 'opening':
+    case 'setup':
+    case 'replies': {
+      const def = openingById(route.id)
+      if (!def) return <UnknownOpening />
+      return route.view === 'opening' ? <OpeningView key={def.id} def={def} /> : route.view === 'setup' ? <SetupLesson key={def.id} def={def} /> : <RepliesLesson key={def.id} def={def} />
+    }
+    case 'stats': return <StatsView />
     case 'explorer': return <ExplorerView />
     case 'practice': return <PracticeView key={route.gameId ?? 'all'} gameId={route.gameId} />
     case 'settings': return <SettingsView />
@@ -59,12 +71,12 @@ function Screen({ route }: { route: Route }) {
 
 export function App() {
   const route = parseRoute(useHash())
-  const { games } = library.use()
+  const { ready } = library.use()
   useTheme()
   useEffect(() => void loadLibrary(), [])
   useEffect(() => { scrollTo(0, 0) }, [route.view])
-  // Die Hauptnavigation erscheint nur auf den drei Startseiten. Unterseiten haben einen Zurück-Link.
-  const tabs = games.length > 0 && TABS.some((t) => t.view === route.view) && !(route.view === 'practice' && route.gameId)
+  // Die Hauptnavigation erscheint nur auf den vier Startseiten. Unterseiten haben einen Zurück-Link.
+  const tabs = ready && TABS.some((t) => t.view === route.view) && !(route.view === 'practice' && route.gameId)
 
   return (
     <>
@@ -72,7 +84,7 @@ export function App() {
       <UpdatePrompt />
       {tabs && (
         <nav aria-label="Hauptbereiche" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
-          <ul className="mx-auto grid max-w-[600px] grid-cols-3">
+          <ul className="mx-auto grid max-w-[600px] grid-cols-4">
             {TABS.map((t) => (
               <li key={t.to}>
                 <a href={t.to} aria-current={t.view === route.view ? 'page' : undefined}
