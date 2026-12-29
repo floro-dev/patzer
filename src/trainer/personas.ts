@@ -9,6 +9,14 @@ export interface Persona {
   saysRival: Record<Mood, string>
 }
 
+/** Gesicht bei Zügen des Gegners: Seine Fehler freuen den Trainer, seine starken Züge nicht. */
+const RIVAL: Record<Mood, Mood> = {
+  brilliant: 'mistake', great: 'inaccuracy', best: 'good', excellent: 'good', good: 'good', book: 'book',
+  inaccuracy: 'excellent', mistake: 'great', miss: 'great', blunder: 'brilliant',
+}
+/** Welches Gesicht der Trainer zu einem Zug macht. `rival`: Der Zug kam vom Gegner. */
+export const reaction = (mood: Mood, rival: boolean): Mood => (rival ? RIVAL[mood] : mood)
+
 export const PERSONAS: Record<Animal, Persona> = {
   lola: {
     name: 'Lola', character: 'frech und laut',
@@ -33,7 +41,7 @@ export const PERSONAS: Record<Animal, Persona> = {
     saysRival: {
       brilliant: 'Uff, der war stark. Wir bleiben dran!', great: 'Starker Zug da drüben. Kopf hoch!', best: 'Gut gespielt. Das kannst du auch.',
       excellent: 'Ordentlich. Bleib schön aufmerksam.', good: 'Alles ruhig. Du bist dran!', book: 'Auch das steht in meinem Buch.',
-      inaccuracy: 'Da wackelt dein Gegner ein bisschen.', mistake: 'Ein Fehler! Schnapp ihn dir!', miss: 'Glück gehabt, das wurde übersehen!', blunder: 'Autsch! Das tut ja schon beim Zusehen weh.',
+      inaccuracy: 'Da wackelt dein Gegner ein bisschen.', mistake: 'Ein Fehler! Schnapp ihn dir!', miss: 'Glück gehabt, das wurde übersehen!', blunder: 'Ein Patzer! Das ist deine Chance!',
     },
   },
   shoki: {

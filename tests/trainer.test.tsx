@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { MoveClass } from '../src/chess/types'
 import { CLASS_LABEL } from '../src/coach/coach'
 import { Figure } from '../src/trainer/Figure'
-import { ANIMALS, PERSONAS } from '../src/trainer/personas'
+import { ANIMALS, PERSONAS, reaction } from '../src/trainer/personas'
 
 const MOODS = Object.keys(CLASS_LABEL) as MoveClass[]
 const draw = (animal: (typeof ANIMALS)[number], mood: MoveClass) => renderToStaticMarkup(createElement(Figure, { animal, mood, name: PERSONAS[animal].name }))
@@ -18,6 +18,12 @@ describe('Trainer', () => {
       expect(PERSONAS[animal].says[m].length).toBeGreaterThan(4)
       expect(PERSONAS[animal].saysRival[m]).not.toBe(PERSONAS[animal].says[m])
     }
+  })
+  it('hält zu dir: freut sich über Fehler des Gegners und jubelt nicht über seine guten Züge', () => {
+    const happy: MoveClass[] = ['brilliant', 'great', 'best', 'excellent']
+    for (const m of ['inaccuracy', 'mistake', 'miss', 'blunder'] as const) expect(happy).toContain(reaction(m, true))
+    for (const m of ['brilliant', 'great', 'best', 'excellent', 'good'] as const) expect(happy).not.toContain(reaction(m, true))
+    for (const m of MOODS) expect(reaction(m, false)).toBe(m)
   })
   it('Nico hat nur sein rechtes Vorderbein (vom Betrachter aus links)', () => {
     for (const mood of ['brilliant', 'book', 'blunder'] as const) {

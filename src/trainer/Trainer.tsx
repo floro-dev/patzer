@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '../components/ui'
 import { settings, updateSettings } from '../data/settings'
 import { Figure, type Animal, type Mood } from './Figure'
-import { ANIMALS, PERSONAS } from './personas'
+import { ANIMALS, PERSONAS, reaction } from './personas'
 
 /** Der gewählte Trainer oder null, wenn ohne Trainer gespielt wird. */
 export function useTrainer(): Animal | null {
@@ -19,10 +19,12 @@ export function Quip({ mood, rival = false }: { mood: Mood; rival?: boolean }) {
 /**
  * Trainer mit Sprechblase. Ohne Trainer erscheint nur der Inhalt.
  * `play` startet die Reaktion neu, wenn sich der Wert ändert (etwa bei jedem Zug).
+ * `rival`: Es geht um einen Zug des Gegners, dann hält der Trainer zu dir.
  * `below` steht in voller Breite darunter, für Texte, die in der Blase zu lang würden.
  */
-export function Speech({ mood, play, below, children }: { mood: Mood; play: string | number; below?: ReactNode; children: ReactNode }) {
+export function Speech({ mood: about, rival = false, play, below, children }: { mood: Mood; rival?: boolean; play: string | number; below?: ReactNode; children: ReactNode }) {
   const trainer = useTrainer()
+  const mood = reaction(about, rival)
   if (!trainer) return <div className="pb-3">{children}{below && <div className="mt-2">{below}</div>}</div>
   if (below)
     return (

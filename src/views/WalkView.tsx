@@ -72,6 +72,7 @@ function Walk({ meta, game, opening, analysis, checking, progress, ply }: Loaded
   )
   const cls = analysis && ply > 0 ? analysis.classes[ply - 1] : undefined
   const played = game.moves[ply - 1]
+  const rival = !!meta.myColor && !!played && played.color !== meta.myColor
   const best = analysis && ply > 0 ? analysis.evals[ply - 1].lines[0] : undefined
   const showBest = !!best && !!cls && best.pv[0] !== played.uci && (isMistake(cls) || cls === 'inaccuracy')
   const nextMistake = analysis ? analysis.classes.findIndex((c, i) => i >= ply && isMistake(c) && (!meta.myColor || game.moves[i].color === meta.myColor)) : -1
@@ -142,7 +143,7 @@ function Walk({ meta, game, opening, analysis, checking, progress, ply }: Loaded
         ) : checking ? null : !analysis ? (
           <Speech mood="book" play="warten"><p>{progress ? `Stockfish analysiert, ${Math.round(progress * 100)} %.` : 'Die Analyse startet.'} Gleich kann ich dir mehr sagen.</p></Speech>
         ) : comment && cls ? (
-          <Speech mood={cls} play={ply} below={
+          <Speech mood={cls} rival={rival} play={ply} below={
             <>
               <p><MoveText text={comment.text} /></p>
               {comment.better && <p className="mt-2 text-muted"><MoveText text={comment.better} /></p>}
@@ -150,7 +151,7 @@ function Walk({ meta, game, opening, analysis, checking, progress, ply }: Loaded
             </>
           }>
             <h2 className="flex items-center gap-2 font-bold"><ClassBadge cls={cls} size="24px" /><span className="min-w-0"><MoveText text={comment.headline} /></span></h2>
-            <Quip mood={cls} rival={!!meta.myColor && played.color !== meta.myColor} />
+            <Quip mood={cls} rival={rival} />
           </Speech>
         ) : <Speech mood="good" play="anfang"><p>Tippe auf Weiter, um die Partie Zug für Zug durchzugehen.</p></Speech>}
       </section>
