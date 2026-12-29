@@ -5,15 +5,10 @@ import { settings } from '../data/settings'
 /** Einzelner Zug in der eingestellten Schreibweise. */
 export function San({ san }: { san: string }) {
   const { notation } = settings.use()
-  return <>{formatSan(san, notation)}</>
+  return <span className="font-mono font-semibold whitespace-nowrap">{formatSan(san, notation)}</span>
 }
 
-/** Setzt die mit ⟦…⟧ markierten Züge eines Coach-Texts fett und in der eingestellten Notation. */
+/** Setzt die mit ⟦…⟧ markierten Züge eines Coach-Texts in Mono und der eingestellten Notation. */
 export function MoveText({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/⟦(.+?)⟧/).map((part, i) =>
-        i % 2 ? <b key={i} className="font-sans font-bold whitespace-nowrap"><San san={part} /></b> : <Fragment key={i}>{part}</Fragment>)}
-    </>
-  )
+  return <>{text.split(/⟦(.+?)⟧/).map((part, i) => (i % 2 ? <San key={i} san={part} /> : <Fragment key={i}>{part}</Fragment>))}</>
 }

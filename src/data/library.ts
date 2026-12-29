@@ -1,6 +1,6 @@
-import { parseGame, type ImportedGame } from '../chess/pgn'
-import type { Color, GameMeta, Puzzle } from '../chess/types'
-import { analyzeGame, LEVELS } from '../engine/analyzeGame'
+import { parseGame, type ImportedGame, type ParsedGame } from '../chess/pgn'
+import type { Color, GameAnalysis, GameMeta, Puzzle } from '../chess/types'
+import { analyzeGame, LEVELS, upgradeAnalysis } from '../engine/analyzeGame'
 import { Engine } from '../engine/engine'
 import * as db from './db'
 import { puzzlesFromAnalysis } from './puzzles'
@@ -12,8 +12,10 @@ interface Library {
   failed: string | null
   games: GameMeta[]
   puzzles: Puzzle[]
+  /** Kurze Rückmeldung nach einem Import, wird in der Partienliste gezeigt */
+  notice: string | null
 }
-export const library = createStore<Library>({ ready: false, failed: null, games: [], puzzles: [] })
+export const library = createStore<Library>({ ready: false, failed: null, games: [], puzzles: [], notice: null })
 
 const byDate = (games: GameMeta[]) => games.sort((a, b) => b.date - a.date)
 
@@ -22,7 +24,7 @@ export async function loadLibrary() {
     const [games, puzzles] = await Promise.all([db.allGames(), db.allPuzzles()])
     library.set({ ready: true, failed: null, games: byDate(games), puzzles })
   } catch {
-    library.set({ ready: true, failed: 'Der lokale Speicher ist nicht verfügbar. Im privaten Modus von Safari kann die App nichts sichern.' })
+    library.set({ ready: true, failed: 'Der lokale Speicher ist nicht verfügbar. Schließ die App ganz und öffne sie neu. Im privaten Modus von Safari kann sie nichts speichern.' })
   }
 }
 
@@ -46,6 +48,19 @@ function replaceGame(meta: GameMeta, puzzles?: Puzzle[]) {
   })
 }
 
+/** Lädt eine gespeicherte Analyse und bringt sie bei Bedarf auf den aktuellen Stand der Regeln. */
+export async function loadAnalysis(meta: GameMeta, game: ParsedGame): Promise<GameAnalysis | null> {
+  const stored = await db.getAnalysis(meta.id)
+  if (!stored) return null
+  const analysis = await upgradeAnalysis(stored, game)
+  if (analysis !== stored) {
+    const puzzles = puzzlesFromAnalysis(meta, game, analysis, puzzleMap())
+    await db.putAnalysis(meta, analysis, puzzles)
+    replaceGame(meta, puzzles)
+  }
+  return analysis
+}
+
 /** Eigene Farbe festlegen; vorhandene Aufgaben werden passend neu gebaut. */
 export async function setMyColor(meta: GameMeta, myColor: Color | null) {
   const next = { ...meta, myColor }
@@ -54,8 +69,10 @@ export async function setMyColor(meta: GameMeta, myColor: Color | null) {
     await db.putGame(next)
     return replaceGame(next)
   }
-  const puzzles = puzzlesFromAnalysis(next, parseGame(pgn), analysis, puzzleMap())
-  await db.putAnalysis(next, analysis, puzzles)
+  const game = parseGame(pgn)
+  const current = await upgradeAnalysis(analysis, game)
+  const puzzles = puzzlesFromAnalysis(next, game, current, puzzleMap())
+  await db.putAnalysis(next, current, puzzles)
   replaceGame(next, puzzles)
 }
 

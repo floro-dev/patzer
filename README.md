@@ -1,4 +1,4 @@
-# Patzer
+# ChessCompanion
 
 Private Schach-App fürs iPhone: Partien importieren, mit Stockfish analysieren, einen deutschen Coach lesen, Eröffnungen auswerten und aus eigenen Fehlern Aufgaben lösen. Alles läuft auf dem Gerät. Es gibt keinen Server, keine API-Schlüssel und keine laufenden Kosten.
 
@@ -42,7 +42,7 @@ npm run build      # Typprüfung und statischer Build nach dist/
 npm run openings   # Eröffnungsbuch aus scripts/openings/*.tsv neu erzeugen
 ```
 
-Den App-Namen änderst du in `src/appName.ts` und in `index.html`.
+Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schriften und Abstände sind in [DESIGN.md](DESIGN.md) beschrieben und stehen als Tokens in `src/styles/tokens.css`.
 
 ## Aufbau
 
@@ -56,6 +56,7 @@ Den App-Namen änderst du in `src/appName.ts` und in `index.html`.
 | `src/coach/grammar.ts` | Fälle, Artikel und Ansprache („deinen Springer auf e5“) |
 | `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse |
 | `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
+| `src/styles/tokens.css` | Design-Tokens, Beschreibung in `DESIGN.md` |
 | `src/components/`, `src/views/` | Oberfläche |
 
 ### Wie Züge bewertet werden
@@ -70,10 +71,15 @@ Maßstab ist die verlorene Gewinnchance in Prozentpunkten, nicht der Bauernwert.
 | Bester Zug | Erste Wahl der Engine |
 | Ausgezeichnet / Gut | unter 2 / unter 5 Punkte |
 | Ungenauigkeit / Fehler / Patzer | unter 10 / unter 20 / ab 20 Punkte |
+| Matt zugelassen | Nie besser als Ungenauigkeit: Patzer, wenn sofort Matt droht, sonst abgestuft. War das Matt nicht mehr zu verhindern, zählt, wie lange der Zug durchhält |
 | Verpasste Chance | Gegnerfehler oder kurzes Matt nicht genutzt, ohne selbst schlecht zu stehen |
 
 Die Schwellen stehen in `classifyMove`. Chess.com nutzt eigene, nicht veröffentlichte Regeln, deshalb weichen Kategorien und Genauigkeit im Einzelfall ab.
 
 ## Lizenzen
 
-GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) (CC0), die Figuren „mpchess“ von Maxime Chupin (GPLv3+), chess.js (BSD-2) und die Schrift Alegreya (OFL). Kein Bezug zu Chess.com oder Chessigma.
+Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) (CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
+
+**Ausnahme:** Die Figuren in `public/pieces` („Maestro“ von sadsnake1, über Lichess) stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de). Sie dürfen nur nichtkommerziell verwendet werden.
+
+Kein Bezug zu Chess.com.

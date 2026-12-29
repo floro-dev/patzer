@@ -1,90 +1,88 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { InstallHint } from '../components/InstallHint'
-import { Button, Empty, Notice, Page, Select } from '../components/ui'
-import type { Color, GameMeta, TimeClass } from '../chess/types'
-import { enqueue, library, queue } from '../data/library'
-import { filterGames, outcome, type Outcome } from '../data/stats'
-import { accuracy, formatControl, formatDate, plural, resultText, TIME_LABEL } from '../format'
-import { go, href } from '../router'
+import { Button, IconLink, LinkButton, Notice, Page, Progress } from '../components/ui'
+import type { GameMeta } from '../chess/types'
+import { enqueue, library, queue, stopQueue } from '../data/library'
+import { outcome } from '../data/stats'
+import { formatDay, percent, plural, resultText } from '../format'
+import { href } from '../router'
+import { Welcome } from './ImportView'
 
 const PAGE = 40
-const OUTCOME = {
+const RESULT = {
   win: { letter: 'S', name: 'Sieg', color: 'bg-win' }, draw: { letter: 'R', name: 'Remis', color: 'bg-draw' }, loss: { letter: 'N', name: 'Niederlage', color: 'bg-loss' },
 }
 
 function GameRow({ game }: { game: GameMeta }) {
   const result = outcome(game)
   const mine = game.myColor
-  const title = mine ? (mine === 'w' ? game.black : game.white) : null
+  const opponent = mine && (mine === 'w' ? game.black : game.white)
   return (
-    <a href={href.review(game.id)} className="flex items-center gap-3 border-b border-line py-3 active:bg-raised">
-      {result ? (
-        <span className={`grid size-8 shrink-0 place-items-center rounded-md font-extrabold text-white ${OUTCOME[result].color}`} aria-label={OUTCOME[result].name}>{OUTCOME[result].letter}</span>
-      ) : (
-        <span className="tabular grid size-8 shrink-0 place-items-center rounded-md bg-control text-sm font-bold">{resultText(game)}</span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          {mine && <span className={`size-3 shrink-0 rounded-full border border-muted ${mine === 'w' ? 'bg-[#f3ead9]' : 'bg-[#1a1622]'}`} aria-label={mine === 'w' ? 'mit Weiß' : 'mit Schwarz'} />}
-          <span className="truncate text-lg leading-tight font-bold">
-            {title ? <>{title.name}{title.rating ? <span className="tabular font-medium text-muted"> {title.rating}</span> : null}</> : `${game.white.name} – ${game.black.name}`}
-          </span>
-        </span>
-        <span className="block truncate text-[15px] text-muted">{game.family || 'Unbekannte Eröffnung'}</span>
-        <span className="block text-sm text-muted">{formatDate(game.date)}, {TIME_LABEL[game.timeClass]} {formatControl(game.timeControl)}</span>
+    <a href={href.overview(game.id)} className="grid min-h-18 grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 rounded-m no-underline transition-colors duration-100 hover:bg-surface active:bg-raised">
+      {result
+        ? <span className={`grid size-10 place-items-center rounded-m font-bold text-[#fff] ${RESULT[result].color}`} role="img" aria-label={RESULT[result].name}>{RESULT[result].letter}</span>
+        : <span className="grid size-10 place-items-center rounded-m bg-raised font-mono text-caption">{resultText(game)}</span>}
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{opponent ? opponent.name : `${game.white.name} – ${game.black.name}`}</span>
+        <span className="block truncate text-small text-muted">{game.family || 'Unbekannte Eröffnung'}</span>
       </span>
-      {game.summary && (
-        <span className="shrink-0 text-right">
-          <span className="tabular block text-lg leading-tight font-bold">{accuracy(mine ? game.summary.accuracy[mine] : (game.summary.accuracy.w + game.summary.accuracy.b) / 2)}</span>
-          <span className="text-sm text-muted">genau</span>
-        </span>
-      )}
+      {game.summary && mine ? <span className="font-mono font-semibold" aria-label={`Genauigkeit ${percent(game.summary.accuracy[mine])}`}>{percent(game.summary.accuracy[mine])}</span>
+        : !game.summary && <span className="text-small text-muted">Neu</span>}
     </a>
   )
 }
 
+/** Zeigt entweder den Fortschritt oder das Angebot, offene Partien zu analysieren. */
+function AnalysisStatus({ games }: { games: GameMeta[] }) {
+  const { current, pending, finished, error } = queue.use()
+  if (error) return <Notice tone="error">{error}</Notice>
+  if (current) {
+    const total = finished + pending.length + 1
+    return (
+      <section className="rounded-m border border-edge bg-surface p-4" aria-label="Analyse läuft">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <p className="font-semibold">Analyse {finished + 1} von {total}</p>
+          <button type="button" onClick={stopQueue} className="-my-3 min-h-12 rounded-m px-2 text-muted underline decoration-edge underline-offset-4 transition-colors duration-100 hover:text-text">Anhalten</button>
+        </div>
+        <Progress value={current.done / current.total} label="Aktuelle Partie" />
+      </section>
+    )
+  }
+  const open = games.filter((g) => !g.summary)
+  if (open.length < 2) return null
+  return <Button className="w-full" onClick={() => enqueue(open.map((g) => g.id))}>{open.length} neue Partien analysieren</Button>
+}
+
 export function GamesView() {
-  const { ready, failed, games } = library.use()
-  const { current, pending, error } = queue.use()
-  const [color, setColor] = useState<Color | 'all'>('all')
-  const [time, setTime] = useState<TimeClass | 'all'>('all')
-  const [result, setResult] = useState<Outcome | 'all'>('all')
+  const { ready, failed, games, notice } = library.use()
   const [limit, setLimit] = useState(PAGE)
+  // Die Rückmeldung zum Import verschwindet beim Verlassen der Seite.
+  useEffect(() => () => { if (library.get().notice) library.set({ notice: null }) }, [])
 
-  if (!ready) return <Page title="Partien">{null}</Page>
-  const shown = filterGames(games, { color, time }).filter((g) => result === 'all' || outcome(g) === result)
-  const busy = new Set([current?.id, ...pending])
-  const open = shown.filter((g) => !g.summary && !busy.has(g.id))
-  const times = [...new Set(games.map((g) => g.timeClass))]
+  if (!ready) return <main className="grid min-h-dvh place-items-center text-muted" aria-busy><span className="spinner" role="status" aria-label="Lädt" /></main>
+  if (!games.length && !failed) return <Welcome />
 
+  const days = new Map<string, GameMeta[]>()
+  for (const g of games.slice(0, limit)) {
+    const day = formatDay(g.date)
+    days.set(day, [...(days.get(day) ?? []), g])
+  }
   return (
-    <Page title="Partien" action={games.length > 0 && <Button onClick={() => go(href.import)}>Importieren</Button>}>
+    <Page title="Partien" action={<IconLink href={href.settings} icon="settings" label="Einstellungen" />}>
       <InstallHint />
-      {failed && <Notice tone="error">{failed}</Notice>}
-      {error && <div className="mb-4"><Notice tone="error">{error}</Notice></div>}
-      {games.length === 0 ? (
-        <Empty title="Noch keine Partien" action={<Button onClick={() => go(href.import)}>Partien importieren</Button>}>
-          Hol deine Partien über deinen Chess.com-Namen oder füge eine PGN ein. Danach liegen sie auf diesem Gerät, auch ohne Internet.
-        </Empty>
-      ) : (
-        <>
-          <div className="mb-3 flex gap-2">
-            <Select label="Zeitkontrolle" value={time} onChange={(v) => { setTime(v); setLimit(PAGE) }}
-              options={[{ value: 'all', label: 'Alle Zeiten' }, ...times.map((t) => ({ value: t, label: TIME_LABEL[t] }))]} />
-            <Select label="Farbe" value={color} onChange={(v) => { setColor(v); setLimit(PAGE) }}
-              options={[{ value: 'all', label: 'Farben' }, { value: 'w', label: 'Weiß' }, { value: 'b', label: 'Schwarz' }]} />
-            <Select label="Ergebnis" value={result} onChange={(v) => { setResult(v); setLimit(PAGE) }}
-              options={[{ value: 'all', label: 'Ergebnis' }, { value: 'win', label: 'Siege' }, { value: 'draw', label: 'Remis' }, { value: 'loss', label: 'Niederlagen' }]} />
-          </div>
-          <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line pb-2">
-            <span className="text-muted">{plural(shown.length, 'Partie', 'Partien')}</span>
-            {open.length > 0 && <Button variant="secondary" onClick={() => enqueue(open.map((g) => g.id))}>{open.length === 1 ? 'Analysieren' : `Alle ${open.length} analysieren`}</Button>}
-          </div>
-          {shown.slice(0, limit).map((g) => <GameRow key={g.id} game={g} />)}
-          {shown.length > limit && <Button variant="secondary" className="mt-4 w-full" onClick={() => setLimit(limit + PAGE * 2)}>Mehr anzeigen</Button>}
-          {shown.length === 0 && <p className="py-8 text-muted">Keine Partie passt zu diesen Filtern.</p>}
-        </>
-      )}
+      <div className="mb-8 grid gap-3">
+        {failed && <Notice tone="error">{failed}</Notice>}
+        {notice && <Notice>{notice}</Notice>}
+        <LinkButton variant="primary" href={href.import}>Neue Partien holen</LinkButton>
+        <AnalysisStatus games={games} />
+      </div>
+      {[...days].map(([day, list]) => (
+        <section key={day} className="mb-6">
+          <h2 className="mb-1 text-small font-semibold text-muted">{day}</h2>
+          <ul>{list.map((g) => <li key={g.id} className="border-t border-line"><GameRow game={g} /></li>)}</ul>
+        </section>
+      ))}
+      {games.length > limit && <Button className="w-full" onClick={() => setLimit(limit + PAGE)}>{plural(games.length - limit, 'ältere Partie', 'ältere Partien')} anzeigen</Button>}
     </Page>
   )
 }

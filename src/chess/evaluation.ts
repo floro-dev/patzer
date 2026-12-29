@@ -44,10 +44,24 @@ export interface ClassifyInput {
 export const winLoss = (before: Score, after: Score, mover: Color) =>
   Math.max(0, winChance(before, mover) - winChance(after, mover))
 
+/**
+ * Züge, nach denen der Gegner ein erzwungenes Matt hat. Die Gewinnchance taugt hier nicht als Maßstab:
+ * In verlorener Stellung kostet auch das Einstellen eines Matts kaum noch Prozentpunkte.
+ */
+function classifyMated(before: Score, matedIn: number, mover: Color): MoveClass {
+  const already = mateFor(before, other(mover))
+  if (already !== undefined) return matedIn >= already ? 'best' : matedIn === 1 ? 'mistake' : 'inaccuracy'
+  if (matedIn === 1 || winChance(before, mover) >= 10) return 'blunder'
+  return matedIn <= 3 ? 'mistake' : 'inaccuracy'
+}
+
 export function classifyMove(i: ClassifyInput): MoveClass {
   if (i.isBook) return 'book'
   // Erzwungene Züge und das Matt selbst sind schlicht der beste Zug.
   if (i.legalMoves <= 1 || i.after.over === i.mover) return 'best'
+  const matedIn = mateFor(i.after, other(i.mover))
+  if (matedIn !== undefined) return i.isBest ? 'best' : classifyMated(i.before, matedIn, i.mover)
+
   const winAfter = winChance(i.after, i.mover)
   const loss = i.isBest ? 0 : winLoss(i.before, i.after, i.mover)
   const winSecond = i.second ? winChance(i.second, i.mover) : undefined
@@ -61,6 +75,11 @@ export function classifyMove(i: ClassifyInput): MoveClass {
   const droppedMate = (mateFor(i.before, i.mover) ?? 99) <= 5 && mateFor(i.after, i.mover) === undefined
   const opponentErred = i.previous === 'mistake' || i.previous === 'blunder' || i.previous === 'miss'
   if (winAfter >= 40 && ((droppedMate && loss >= 5) || (opponentErred && loss >= 10))) return 'miss'
+
+  // Bei klarem Vor- oder Rückstand sättigt die Gewinnchance. Wer dort noch viel hergibt, wird nicht gelobt.
+  const sign = i.mover === 'w' ? 1 : -1
+  const dropped = i.before.cp !== undefined && i.after.cp !== undefined ? (i.before.cp - i.after.cp) * sign : 0
+  if (dropped >= 200 && loss < 5) return winAfter >= 50 ? 'good' : 'inaccuracy'
 
   if (loss < 2) return 'excellent'
   if (loss < 5) return 'good'

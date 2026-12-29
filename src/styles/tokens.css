@@ -1,0 +1,71 @@
+/* Einzige Quelle für Farben, Schriften, Größen und Radien. Beschreibung in DESIGN.md. */
+:root {
+  --font-ui: 'Atkinson Hyperlegible Next', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', monospace;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-full: 999px;
+
+  --tap: 48px;
+  --tap-primary: 52px;
+  --gutter: 16px;
+
+  --board-light: #e5e2d9;
+  --board-dark: #7c8f8a;
+  --board-ink: #1b2023;
+
+  --c-brilliant: #0c857b;
+  --c-great: #3f78bf;
+  --c-best: #4c8a3a;
+  --c-excellent: #5f8f45;
+  --c-good: #66806c;
+  --c-book: #8f6a47;
+  --c-inaccuracy: #f0cf3c;
+  --c-mistake: #e07b26;
+  --c-miss: #e8695c;
+  --c-blunder: #cf3345;
+  --c-ink-light: #ffffff;
+  --c-ink-dark: #1b2023;
+
+  --win: #4c8a3a;
+  --draw: #6d7e85;
+  --loss: #cf3345;
+}
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b2023;
+  --surface: #242b2f;
+  --raised: #2f383d;
+  --hover: #3a454b;
+  --line: #3d494f;
+  --edge: #6d7e85;
+  --text: #eef1ef;
+  --muted: #a9b5b8;
+  --accent: #e2b765;
+  --accent-hover: #edc77c;
+  --on-accent: #211a0c;
+  --danger: #ff9a9f;
+  --eval-white: #f1efe8;
+  --eval-black: #4a575d;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f4f1;
+  --surface: #ffffff;
+  --raised: #e6e9e5;
+  --hover: #d9dedb;
+  --line: #d0d6d1;
+  --edge: #7d8a8a;
+  --text: #1b2023;
+  --muted: #525f63;
+  --accent: #7a5410;
+  --accent-hover: #64440a;
+  --on-accent: #ffffff;
+  --danger: #b3202f;
+  --eval-white: #ffffff;
+  --eval-black: #5b6a70;
+}

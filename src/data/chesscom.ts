@@ -1,14 +1,7 @@
 import { importPgn, type ImportedGame } from '../chess/pgn'
 
 const API = 'https://api.chess.com/pub/player'
-
-export interface Month {
-  year: number
-  month: number
-}
-export const monthKey = (m: Month) => `${m.year}/${String(m.month).padStart(2, '0')}`
-
-const UNREACHABLE = 'Chess.com lässt den Abruf gerade nicht zu. Versuch es in ein paar Minuten noch einmal oder lade deine Partien dort als PGN herunter und importiere sie hier unter „PGN“.'
+const UNREACHABLE = 'Chess.com lässt den Abruf gerade nicht zu. Versuch es in ein paar Minuten noch einmal oder lade deine Partien dort als PGN herunter und füge sie hier ein.'
 
 async function request(url: string, signal?: AbortSignal): Promise<any> {
   let response: Response
@@ -21,31 +14,50 @@ async function request(url: string, signal?: AbortSignal): Promise<any> {
   if (response.status === 404) throw new Error('Diesen Namen gibt es bei Chess.com nicht. Prüf die Schreibweise.')
   if (response.status === 429) throw new Error('Chess.com bremst gerade zu viele Anfragen. Warte eine Minute und versuch es erneut.')
   if (response.status === 403) throw new Error(UNREACHABLE)
-  if (!response.ok) throw new Error(`Chess.com antwortet mit Fehler ${response.status}.`)
+  if (!response.ok) throw new Error(`Chess.com antwortet mit Fehler ${response.status}. Versuch es später noch einmal.`)
   return response.json()
 }
 
-/** Alle Monate, in denen der Spieler Partien hat, neueste zuerst. */
-export async function fetchMonths(username: string, signal?: AbortSignal): Promise<Month[]> {
-  const data = await request(`${API}/${encodeURIComponent(username.trim().toLowerCase())}/games/archives`, signal)
-  return ((data.archives ?? []) as string[])
-    .map((url) => /(\d{4})\/(\d{2})$/.exec(url))
-    .filter((m) => m !== null)
-    .map((m) => ({ year: Number(m[1]), month: Number(m[2]) }))
-    .reverse()
-}
-
-export interface MonthImport {
+export interface RecentGames {
+  /** Neueste zuerst */
   games: ImportedGame[]
   errors: string[]
-  /** Übersprungene Varianten wie Chess960 oder Bughouse */
+  /** Übersprungene Varianten wie Chess960 */
   variants: number
 }
 
-export async function fetchMonth(username: string, month: Month, options: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {}): Promise<MonthImport> {
-  const data = await request(`${API}/${encodeURIComponent(username.trim().toLowerCase())}/games/${monthKey(month)}`, options.signal)
-  const all = (data.games ?? []) as { rules?: string; pgn?: string }[]
-  const standard = all.filter((g) => g.rules === 'chess' && g.pgn)
-  const { games, errors } = await importPgn(standard.map((g) => g.pgn).join('\n\n'), { usernames: [username], onProgress: options.onProgress })
-  return { games, errors, variants: all.length - standard.length }
+interface ApiGame {
+  rules?: string
+  pgn?: string
+  end_time?: number
+}
+
+/**
+ * Holt die letzten `count` Standardpartien. Chess.com liefert nur ganze Monate, deshalb geht
+ * die Suche vom neuesten Monat rückwärts, bis genug Partien beisammen sind.
+ */
+export async function fetchRecent(username: string, count: number, options: { signal?: AbortSignal; onProgress?: (share: number) => void } = {}): Promise<RecentGames> {
+  const name = username.trim()
+  const base = `${API}/${encodeURIComponent(name.toLowerCase())}/games`
+  const { archives = [] } = (await request(`${base}/archives`, options.signal)) as { archives?: string[] }
+  const months = archives.map((url) => /(\d{4}\/\d{2})$/.exec(url)?.[1]).filter((m) => m !== undefined).reverse()
+
+  const found: string[] = []
+  let variants = 0
+  for (const month of months) {
+    if (found.length >= count) break
+    const games = ((await request(`${base}/${month}`, options.signal)).games ?? []) as ApiGame[]
+    for (const g of games.sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0))) {
+      if (found.length >= count) break
+      if (g.rules === 'chess' && g.pgn) found.push(g.pgn)
+      else variants++
+    }
+    options.onProgress?.(Math.min(1, found.length / count) * 0.6)
+  }
+  if (!found.length) throw new Error(`Zu „${name}“ gibt es bei Chess.com noch keine Partien.`)
+  const { games, errors } = await importPgn(found.join('\n\n'), {
+    usernames: [name],
+    onProgress: (done, total) => options.onProgress?.(0.6 + (done / total) * 0.4),
+  })
+  return { games, errors, variants }
 }

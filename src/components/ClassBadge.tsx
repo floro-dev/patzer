@@ -1,32 +1,31 @@
+import type { CSSProperties } from 'react'
 import type { MoveClass } from '../chess/types'
 import { CLASS_LABEL } from '../coach/coach'
 
-export const CLASS_COLOR: Record<MoveClass, string> = {
-  brilliant: '#19a99b', great: '#4f8bd0', best: '#76a848', excellent: '#8fb865', good: '#7d9b7f', book: '#a9825c',
-  inaccuracy: '#e6b53c', mistake: '#e5852f', miss: '#ee7568', blunder: '#d6394e',
-}
+export const classColor = (cls: MoveClass) => `var(--c-${cls})`
 export const CLASS_ORDER: MoveClass[] = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder']
 
-const GLYPH: Partial<Record<MoveClass, string>> = { brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', blunder: '??' }
-const DARK_GLYPH = new Set<MoveClass>(['inaccuracy'])
+const TEXT: Partial<Record<MoveClass, string>> = { brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', blunder: '??' }
+const DARK_INK = new Set<MoveClass>(['inaccuracy', 'mistake', 'miss'])
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
-/** Rundes Symbol einer Zugkategorie. Form und Farbe tragen dieselbe Information. */
-export function ClassBadge({ cls, size = 22, label = false }: { cls: MoveClass; size?: number | string; label?: boolean }) {
-  const ink = DARK_GLYPH.has(cls) ? '#2a2136' : '#fff'
-  const stroke = { fill: 'none', stroke: ink, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+/**
+ * Rundes Symbol einer Zugkategorie. `key` erzwingt je Kategorie ein neues Element: Safari auf dem iPhone
+ * hat ein wiederverwendetes, nur umgefärbtes SVG unvollständig neu gezeichnet (zwei Farben in einem Kreis).
+ */
+export function ClassBadge({ cls, size = '24px', label = false }: { cls: MoveClass; size?: string; label?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} className="shrink-0" role={label ? 'img' : undefined} aria-label={label ? CLASS_LABEL[cls] : undefined} aria-hidden={!label}>
-      <circle cx="12" cy="12" r="12" fill={CLASS_COLOR[cls]} />
-      {GLYPH[cls] && (
-        <text x="12" y="17.2" textAnchor="middle" fontFamily="'Alegreya Sans', system-ui" fontWeight="800" fontSize={GLYPH[cls]!.length > 1 ? 15 : 17} fill={ink} letterSpacing="-0.5">
-          {GLYPH[cls]}
-        </text>
+    <span key={cls} className="badge" role={label ? 'img' : undefined} aria-label={label ? CLASS_LABEL[cls] : undefined} aria-hidden={label ? undefined : true}
+      style={{ '--size': size, background: classColor(cls), color: DARK_INK.has(cls) ? 'var(--c-ink-dark)' : 'var(--c-ink-light)' } as CSSProperties}>
+      {TEXT[cls] ?? (
+        <svg viewBox="0 0 24 24">
+          {cls === 'best' && <path d="M12 2l3 6.300 6.900.900-5 4.800 1.200 6.800L12 17.500 5.900 20.800l1.200-6.800-5-4.800 6.900-.900z" fill="currentColor" />}
+          {cls === 'excellent' && <path d="M4 13l5 5L20 6" {...line} />}
+          {cls === 'good' && <circle cx="12" cy="12" r="5" fill="currentColor" />}
+          {cls === 'miss' && <path d="M6 6l12 12M18 6L6 18" {...line} />}
+          {cls === 'book' && <path d="M12 6C10 4.500 6.500 4 3 4.500v13.500c3.500-.500 7 0 9 1.500 2-1.500 5.500-2 9-1.500V4.500C17.500 4 14 4.500 12 6zm0 0v13.500" {...line} strokeWidth={2.4} />}
+        </svg>
       )}
-      {cls === 'best' && <path d="M12 4.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 10l5-.7z" fill={ink} />}
-      {cls === 'excellent' && <path d="M6.5 12.5l3.6 3.6 7.4-8" {...stroke} />}
-      {cls === 'good' && <circle cx="12" cy="12" r="3.6" fill={ink} />}
-      {cls === 'miss' && <path d="M8 8l8 8M16 8l-8 8" {...stroke} />}
-      {cls === 'book' && <path d="M12 8.2C10.4 7 8.3 6.7 6 7v9.4c2.3-.3 4.4 0 6 1.2 1.6-1.2 3.7-1.5 6-1.2V7c-2.3-.3-4.4 0-6 1.2zm0 0v9" {...stroke} strokeWidth={1.8} />}
-    </svg>
+    </span>
   )
 }

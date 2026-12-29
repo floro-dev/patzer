@@ -6,8 +6,8 @@ import type { ParsedGame } from '../chess/pgn'
 import type { Color, GameAnalysis, MoveClass, PositionEval } from '../chess/types'
 import type { Engine } from './engine'
 
-/** Erhöhen, wenn gespeicherte Analysen nicht mehr zum Code passen. */
-export const ANALYSIS_VERSION = 1
+/** Erhöhen, wenn sich die Einstufung der Züge ändert. Alte Analysen stuft `upgradeAnalysis` dann neu ein. */
+export const ANALYSIS_VERSION = 2
 
 export type AnalysisLevel = 'fast' | 'standard' | 'deep'
 export const LEVELS: Record<AnalysisLevel, { depth: number; movetime: number; label: string; hint: string }> = {
@@ -44,6 +44,13 @@ export async function analyzeGame(engine: Engine, gameId: string, game: ParsedGa
     options.onProgress?.(i + 1, total)
   }
   return summarize(gameId, game, evals, bookPlies, options.depth)
+}
+
+/** Stuft eine ältere Analyse mit den aktuellen Regeln neu ein. Die Bewertungen von Stockfish bleiben, gerechnet wird nichts. */
+export async function upgradeAnalysis(analysis: GameAnalysis, game: ParsedGame): Promise<GameAnalysis> {
+  if (analysis.version === ANALYSIS_VERSION) return analysis
+  const { bookPlies } = await findOpening(game.fens)
+  return { ...summarize(analysis.gameId, game, analysis.evals, bookPlies, analysis.depth), createdAt: analysis.createdAt }
 }
 
 /** Leitet aus den Stellungsbewertungen Zugkategorien und Genauigkeit ab. */

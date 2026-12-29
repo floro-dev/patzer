@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { importPgn, parseGame } from '../src/chess/pgn'
 import type { GameAnalysis, GameMeta } from '../src/chess/types'
-import { fetchMonth, fetchMonths } from '../src/data/chesscom'
+import { fetchRecent } from '../src/data/chesscom'
 import * as db from '../src/data/db'
 import { judge, puzzlesFromAnalysis, reviewPuzzle } from '../src/data/puzzles'
 import { nextMoves, openingStats, outcome, score } from '../src/data/stats'
@@ -77,32 +77,65 @@ describe('IndexedDB', () => {
     await db.clearAll()
     expect(await db.restoreBackup(backup)).toBe(3)
     expect(await db.getPgn(games[0].meta.id)).toContain('1. e4 c5')
-    await expect(db.restoreBackup({ foo: 1 })).rejects.toThrow(/keine Patzer-Sicherung/)
+    expect(backup.app).toBe('chesscompanion')
+    expect(await db.restoreBackup({ ...backup, app: 'patzer' })).toBe(3) // Sicherungen aus der Zeit vor der Umbenennung
+    await expect(db.restoreBackup({ foo: 1 })).rejects.toThrow(/keine ChessCompanion-Sicherung/)
   })
 })
 
 describe('Chess.com', () => {
   afterEach(() => vi.unstubAllGlobals())
   const respond = (body: unknown, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
+  /** Nachgebaute API: Monat → Partien mit Endzeit */
+  const serve = (months: Record<string, object[]>) => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const base = 'https://api.chess.com/pub/player/ich/games/'
+    const body = url.endsWith('/archives') ? { archives: Object.keys(months).map((m) => base + m) } : { games: months[url.replace(base, '')] }
+    return new Response(JSON.stringify(body))
+  }))
+  const game = (n: number, rules = 'chess') => ({ rules, end_time: n, pgn: PGN('1-0', '1. e4 e5', 'ich', 'du', n) })
+  const rounds = (r: Awaited<ReturnType<typeof fetchRecent>>) => r.games.map((g) => Number(/Round "(\d+)"/.exec(g.pgn)![1]))
 
-  it('listet Monate, neueste zuerst', async () => {
-    respond({ archives: ['https://api.chess.com/pub/player/x/games/2023/12', 'https://api.chess.com/pub/player/x/games/2024/01'] })
-    expect(await fetchMonths(' X ')).toEqual([{ year: 2024, month: 1 }, { year: 2023, month: 12 }])
-    expect(fetch).toHaveBeenCalledWith('https://api.chess.com/pub/player/x/games/archives', expect.anything())
-  })
-  it('importiert nur Standardschach', async () => {
-    respond({ games: [{ rules: 'chess', pgn: PGN('1-0', '1. e4 e5') }, { rules: 'chess960', pgn: '...' }] })
-    const r = await fetchMonth('ich', { year: 2024, month: 1 })
-    expect(r.games).toHaveLength(1)
+  it('holt genau die neuesten Partien und nur so viele Monate wie nötig', async () => {
+    serve({ '2025/10': [game(1), game(2)], '2025/11': [game(3), game(4), game(5)], '2025/12': [game(6), game(7)] })
+    const r = await fetchRecent(' Ich ', 4)
+    expect(rounds(r)).toEqual([7, 6, 5, 4])
     expect(r.games[0].meta.myColor).toBe('w')
+    expect(vi.mocked(fetch).mock.calls.map(([u]) => String(u).slice(-7))).toEqual(['rchives', '2025/12', '2025/11'])
+  })
+  it('zählt Varianten wie Chess960 nicht mit', async () => {
+    serve({ '2025/11': [game(1), game(2)], '2025/12': [game(3, 'chess960'), game(4)] })
+    const r = await fetchRecent('ich', 2)
+    expect(rounds(r)).toEqual([4, 2])
     expect(r.variants).toBe(1)
+  })
+  it('kommt mit weniger Partien als gewünscht und leeren Konten zurecht', async () => {
+    serve({ '2025/12': [game(1)] })
+    expect((await fetchRecent('ich', 100)).games).toHaveLength(1)
+    serve({})
+    await expect(fetchRecent('ich', 10)).rejects.toThrow(/noch keine Partien/)
   })
   it('erklärt Fehler verständlich', async () => {
     respond({}, 404)
-    await expect(fetchMonths('gibtsnicht')).rejects.toThrow(/Schreibweise/)
+    await expect(fetchRecent('gibtsnicht', 10)).rejects.toThrow(/Schreibweise/)
     respond({}, 429)
-    await expect(fetchMonths('x')).rejects.toThrow(/bremst/)
+    await expect(fetchRecent('x', 10)).rejects.toThrow(/bremst/)
     respond('gesperrt', 403)
-    await expect(fetchMonths('x')).rejects.toThrow(/als PGN/)
+    await expect(fetchRecent('x', 10)).rejects.toThrow(/als PGN/)
+  })
+})
+
+describe('Ältere Analysen', () => {
+  it('werden aus den gespeicherten Bewertungen neu eingestuft, ohne Stockfish', async () => {
+    const { upgradeAnalysis } = await import('../src/engine/analyzeGame')
+    const game = parseGame('[FEN "r3kbnr/pp3ppp/2n5/1Q2p3/8/2PP1b2/PP3P1q/R1B2K2 w kq - 0 1"]\n[SetUp "1"]\n\n1. Qxb7 Qh1# *')
+    const old = {
+      gameId: 'g', version: 1, depth: 15, createdAt: 5, classes: ['excellent', 'best'], accuracy: { w: 100, b: 100 },
+      evals: [{ cp: -1400, depth: 15, lines: [{ cp: -1400, pv: ['b5c6'] }, { mate: -1, pv: ['a2a3'] }] }, { mate: -1, depth: 15, lines: [{ mate: -1, pv: ['h2h1'] }] }, { over: 'b', depth: 0, lines: [] }],
+    } as unknown as GameAnalysis
+    const next = await upgradeAnalysis(old, game)
+    expect(next.classes).toEqual(['blunder', 'best'])
+    expect(next).toMatchObject({ gameId: 'g', createdAt: 5, depth: 15 })
+    expect(next.version).toBeGreaterThan(1)
+    expect(await upgradeAnalysis(next, game)).toBe(next)
   })
 })

@@ -42,6 +42,10 @@ const FAMILIES = {
   'Blumenfeld Countergambit Accepted': 'Angenommenes Blumenfeld-Gambit', 'Lasker Simul Special': 'Lasker-Simultan-Spezial',
 }
 const TERMS = {
+  'Knight Sacrifice Line': 'Springeropfer-Variante', 'Bishop Sacrifice Line': 'Läuferopfer-Variante', 'Knight Defense': 'Springerverteidigung', 'Fried Liver Attack': 'Fegatello-Angriff',
+  'Poisoned Pawn Variation': 'Vergifteter Bauer', 'English Attack': 'Englischer Angriff', 'Yugoslav Attack': 'Jugoslawischer Angriff', 'Austrian Attack': 'Österreichischer Angriff',
+  'Four Knights Variation': 'Vierspringervariante', 'Three Pawns Attack': 'Dreibauernangriff', 'Four Pawns Attack': 'Vierbauernangriff', 'Knight Attack': 'Springerangriff',
+  'Italian Variation': 'Italienische Variante', 'Russian Variation': 'Russische Variante', 'Czech Variation': 'Tschechische Variante', 'Vienna Variation': 'Wiener Variante',
   'Exchange Variation': 'Abtauschvariante', 'Classical Variation': 'Klassische Variante', 'Advance Variation': 'Vorstoßvariante', 'Main Line': 'Hauptvariante',
   'Open Variation': 'Offene Variante', 'Closed Variation': 'Geschlossene Variante', Closed: 'Geschlossen', Open: 'Offen', 'Open Defense': 'Offene Verteidigung', 'Dragon Variation': 'Drachenvariante',
   'Accelerated Dragon': 'Beschleunigter Drache', 'Hyperaccelerated Dragon': 'Hyperbeschleunigter Drache', 'Berlin Defense': 'Berliner Verteidigung', 'Two Knights Defense': 'Zweispringerspiel im Nachzug',

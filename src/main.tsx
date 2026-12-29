@@ -2,6 +2,7 @@ import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { APP_NAME } from './appName'
+import { Button } from './components/ui'
 import './index.css'
 
 document.title = APP_NAME
@@ -13,10 +14,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <main className="mx-auto max-w-xl space-y-4 p-6 pt-[calc(env(safe-area-inset-top)+32px)]">
-        <h1 className="text-2xl font-bold">Hier ist etwas schiefgelaufen</h1>
+      <main className="mx-auto grid max-w-[600px] gap-4 px-4 pt-[calc(env(safe-area-inset-top)+48px)]">
+        <h1 className="text-display">Hier ist etwas schiefgelaufen</h1>
         <p className="text-muted">Deine Partien sind weiterhin gespeichert. Fehlermeldung: {this.state.error.message}</p>
-        <button className="min-h-11 rounded-lg bg-primary px-4 font-bold text-on-primary" onClick={() => { location.hash = '#/'; location.reload() }}>Neu starten</button>
+        <Button variant="primary" onClick={() => { location.hash = '#/'; location.reload() }}>Neu starten</Button>
       </main>
     )
   }

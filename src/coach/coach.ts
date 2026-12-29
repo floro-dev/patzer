@@ -50,6 +50,8 @@ interface Idea {
   /** Nebensatz-taugliche Hauptaussage, Subjekt ist der Zug: „gabelt …“ */
   text: string
   tag: string
+  /** Der Satz steht für sich, kein „und gewinnt …“ anhängen */
+  complete?: boolean
 }
 
 /** Taktische Ideen eines Zugs in absteigender Wichtigkeit. Subjekt aller Sätze ist der Zug selbst. */
@@ -84,7 +86,12 @@ function tacticalIdeas(f: MoveFacts, v: Voice, recapture = false): Idea[] {
   if (f.mateThreat)
     add(f.mateThreat.pattern === 'plain' ? 'Mattdrohung' : `Drohung ${PATTERN[f.mateThreat.pattern]}`,
       `droht ${f.mateThreat.pattern === 'plain' ? 'Matt' : PATTERN[f.mateThreat.pattern]} mit ${mv(f.mateThreat.san)}`)
-  if (f.attacks && f.attacks.type !== 'p' && !f.fork && !f.discovered && !f.trapped && !f.skewer && !recapture)
+  if (f.attacks && f.attacks.type !== 'p' && f.alsoHanging && !f.fork)
+    ideas.push({
+      tag: 'Zwei Drohungen', complete: true,
+      text: `greift ${v.piece(f.attacks.type, enemy, 'akk', f.attacks.square)} an, während auch ${v.piece(f.alsoHanging.type, enemy, 'nom', f.alsoHanging.square)} hängt`,
+    })
+  else if (f.attacks && f.attacks.type !== 'p' && !f.fork && !f.discovered && !f.trapped && !f.skewer && !recapture)
     add('Angriff', `greift ${v.piece(f.attacks.type, enemy, 'akk', f.attacks.square)} an`)
   return ideas
 }
@@ -153,8 +160,9 @@ function refutation(f: MoveFacts, reply: MoveFacts | null, before: Score, after:
   if (reply && foeMate) {
     const pattern = reply.finalPattern ?? 'plain'
     const name = pattern === 'plain' ? 'Matt' : PATTERN[pattern]
-    if (reply.mate) return { tag: name, text: `Das erlaubt ${name} im nächsten Zug mit ${mv(reply.san)}` }
-    return { tag: name, text: `Das erlaubt ${name} in ${foeMate} Zügen, beginnend mit ${mv(reply.san)}` }
+    const doomed = mateFor(before, foe) !== undefined ? '. Aufzuhalten war das Matt nicht mehr, nur hinauszuzögern' : ''
+    if (reply.mate) return { tag: name, text: `Das erlaubt ${name} im nächsten Zug mit ${mv(reply.san)}${doomed}` }
+    return { tag: name, text: `Das erlaubt ${name} in ${foeMate} Zügen, beginnend mit ${mv(reply.san)}${doomed}` }
   }
   if (!reply) return null
   // Saldo ab der Stellung vor dem eigenen Zug: Ein normaler Abtausch zählt nicht als Verlust.
@@ -181,8 +189,9 @@ function refutation(f: MoveFacts, reply: MoveFacts | null, before: Score, after:
   const takesBack = !!f.captured && reply.to === f.to
   const idea = tacticalIdeas(reply, v, takesBack).find((i) => i.tag !== 'Rückschlag')
   if (idea && (loss || idea.tag !== 'Angriff')) {
+    if (idea.complete) return { tag: idea.tag, text: `Das lässt ${mv(reply.san)} zu: Der Zug ${idea.text}. Beide Figuren lassen sich nicht mehr retten` }
     const cost = loss && idea.tag !== 'Materialgewinn' ? ` und gewinnt ${loss}` : ''
-    return { tag: idea.tag, text: `Das lässt ${mv(reply.san)} zu: Der Zug ${idea.text}${cost}` }
+    return { tag: idea.tag === 'Materialgewinn' ? 'Materialverlust' : idea.tag, text: `Das lässt ${mv(reply.san)} zu: Der Zug ${idea.text}${cost}` }
   }
   if (loss) return { tag: 'Materialverlust', text: `Nach ${mv(reply.san)} ${v.verb(me, 'verlierst du', `verliert ${v.who(me)}`)} in der besten Fortsetzung ${loss}` }
   if (takesBack) return { tag: 'Ungünstiger Abtausch', text: `Dieser Abtausch nützt vor allem ${v.who(foe, 'dat')}` }
@@ -218,14 +227,15 @@ export function describeLine(fen: string, line: EngineLine | undefined, me: Colo
   const gain = f.material.net >= 1 ? materialPhrase(f.material) : null
   const [idea] = tacticalIdeas(f, v)
   let text: string
-  if (f.mate) text = `${mv(f.san)} ${idea.text}`
+  if (mateFor(line, other(f.color))) text = `${mv(f.san)} zögert das Matt am längsten hinaus`
+  else if (f.mate) text = `${mv(f.san)} ${idea.text}`
   else if (mate) {
     const pattern = f.finalPattern ?? 'plain'
     text = `${mv(f.san)} führt in ${mate} Zügen zum ${pattern === 'plain' ? 'Matt' : PATTERN[pattern]}`
     if (idea && idea.tag !== PATTERN[pattern]) text += `, der Zug ${idea.text}`
   } else if (idea) {
     text = `${mv(f.san)} ${idea.text}`
-    if (gain && idea.tag !== 'Materialgewinn') text += ` und gewinnt ${gain}`
+    if (gain && !idea.complete && idea.tag !== 'Materialgewinn') text += ` und gewinnt ${gain}`
   } else if (gain) text = `${mv(f.san)} gewinnt ${gain}`
   else {
     const [quiet] = positionalIdeas(f, v, Number(fen.split(' ')[5]) * 2)
@@ -287,10 +297,12 @@ export function explainMove(input: CoachInput): Comment {
     return { headline, text: join('Der einzige legale Zug', standing(after, v)), tags: [] }
 
   if (!bad) {
+    const lostIn = mateFor(after, other(mover))
+    if (lostIn) return { headline, text: join(`Das Matt ist nicht mehr zu verhindern, ${mv(move.san)} hält am längsten durch`), tags: [] }
     const recapture = !!facts.captured && !!game.moves[ply - 1]?.san.includes('x') && game.moves[ply - 1].uci.slice(2, 4) === move.uci.slice(2, 4)
     const tactics = tacticalIdeas(facts, v, recapture)
     const quiet = positionalIdeas(facts, v, ply, recapture)
-    const reasons = [...tactics, ...quiet].slice(0, 2)
+    const reasons = tactics[0]?.complete ? tactics.slice(0, 1) : [...tactics, ...quiet].filter((r) => !r.complete).slice(0, 2)
     const main = reasons.length ? `${mv(move.san)} ${list(reasons.map((r) => say(r)!))}` : null
     const gain = facts.material.net >= 1 && !facts.captured ? materialPhrase(facts.material) : null
     if (facts.mate) return { headline, text: join(main), tags: [...tags] }

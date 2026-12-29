@@ -44,9 +44,21 @@ describe('Motive eines Zugs', () => {
     const f = analyzeMove('4k3/8/4p3/3n4/8/2N5/8/4K3 w - - 0 1', 'c3d5', ['e6d5'])!
     expect(f.material.net).toBe(0)
   })
+  it('rechnet lange Abtauschfolgen bis zum ruhigen Ende', () => {
+    // Elefantenfalle: Zwischendurch fällt eine Dame, am Ende hat Weiß eine Figur für einen Bauern gegeben.
+    const f = analyzeMove('r1bqkb1r/pppn1ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR w KQkq - 0 6', 'c3d5', ['f6d5', 'g5d8', 'f8b4', 'd1d2', 'b4d2', 'e1d2', 'e8d8', 'e2e4'])!
+    expect(f.material.net).toBe(-2)
+    expect(f.material).toMatchObject({ won: ['p'], lost: ['n'] })
+  })
   it('rettet eine angegriffene Figur', () => {
     const f = analyzeMove('4k3/8/8/4p3/3N4/8/8/4K3 w - - 0 1', 'd4f3', [])!
     expect(f.rescued).toMatchObject({ type: 'n' })
+  })
+  it('schreibt einen Angriff nur der Figur zu, die wirklich angreift', () => {
+    // 3. Lb5+ c6: Der Bauer c6 greift den Läufer an. Der Springer c3 hing schon vorher (Bauer d4).
+    const f = analyzeMove('rnbqkbnr/ppp1pppp/8/1B6/3pP3/2N5/PPPP1PPP/R1BQK1NR b KQkq - 1 3', 'c7c6', ['b5c4', 'd4c3'])!
+    expect(f.attacks).toMatchObject({ square: sq('b5'), type: 'b' })
+    expect(f.alsoHanging).toMatchObject({ square: sq('c3'), type: 'n' })
   })
   it('gibt bei illegalen Zügen null zurück', () => {
     expect(analyzeMove('4k3/8/8/8/8/8/8/4K3 w - - 0 1', 'e1e5', [])).toBeNull()

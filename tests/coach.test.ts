@@ -74,6 +74,26 @@ describe('Coach auf echten Partien', () => {
     expect(recapture.text).toMatch(/schlägt zurück/)
     expect(recapture.tags).not.toContain('Materialgewinn')
   })
+  it('Skandinavisch, 3. Lb5+: zwei hängende Figuren statt falscher Zuschreibung', async () => {
+    const c = await comment('1. e4 d5 2. Nc3 d4 3. Bb5+ c6 4. Bc4 dxc3 *', 4, 'b')
+    expect(c.cls).toBe('blunder')
+    expect(c.text).toMatch(/Läufer auf b5/)
+    expect(c.text).toMatch(/Springer auf c3/)
+    expect(c.text).not.toMatch(/greift den gegnerischen Springer auf c3 an/)
+  })
+  it('verlorene Stellung: Dxb7 lässt sofort Matt zu und wird nicht gelobt', async () => {
+    const c = await comment('[FEN "r3kbnr/pp3ppp/2n5/1Q2p3/8/2PP1b2/PP3P1q/R1B2K2 w kq - 0 1"]\n[SetUp "1"]\n\n1. Qxb7 Qh1# *', 0, 'b')
+    expect(['blunder', 'mistake']).toContain(c.cls)
+    expect(c.text).toMatch(/Matt im nächsten Zug/)
+    expect(c.better).toMatch(/zögert das Matt|Besser war/)
+    expect(c.better).not.toMatch(/hält die Stellung/)
+  })
+  it('Elefantenfalle: nennt den Figurenverlust, nicht den Abzug', async () => {
+    const c = await comment('1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5 Nxd5 7. Bxd8 Bb4+ *', 10, 'w')
+    expect(c.cls).toBe('blunder')
+    expect(c.text).toMatch(/deinen Springer für einen Bauern/)
+    expect(c.tags).not.toContain('Materialgewinn')
+  })
   it('Buchzug nennt die Eröffnung', async () => {
     const c = await comment('1. e4 c5 2. Nf3 d6 *', 1, 'w')
     expect(c.cls).toBe('book')

@@ -5,6 +5,9 @@ import type { Color, MoveClass, PieceType } from '../chess/types'
 import { settings } from '../data/settings'
 import { ClassBadge } from './ClassBadge'
 
+/** Gleiche Fläche, eine Farbe: Die Markierung wird ins Feld gemischt statt als eigene Ebene darübergelegt. */
+const tint = (color: string, share: number, dark: boolean) => `color-mix(in srgb, ${color} ${share}%, var(--board-${dark ? 'dark' : 'light'}))`
+
 export interface Arrow {
   uci: string
   color: string
@@ -57,7 +60,7 @@ function track(previous: Tracked[], fen: string): Tracked[] {
   return result.sort((a, b) => a.id - b.id)
 }
 
-export function Board({ fen, orientation = 'w', interactive = false, onMove, lastMove, lastMoveColor = '#d9b45b', badge, arrows = [], hint, label }: Props) {
+export function Board({ fen, orientation = 'w', interactive = false, onMove, lastMove, lastMoveColor = '#d3b25c', badge, arrows = [], hint, label }: Props) {
   const { coordinates } = settings.use()
   const root = useRef<HTMLDivElement>(null)
   const tracked = useRef<Tracked[]>([])
@@ -87,11 +90,6 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
   /** Feldindex → Spalte/Zeile auf dem Bildschirm */
   const place = (i: number) => (orientation === 'w' ? [i % 8, 7 - Math.floor(i / 8)] : [7 - (i % 8), Math.floor(i / 8)])
   const index = (name: string) => name.charCodeAt(0) - 97 + (Number(name[1]) - 1) * 8
-  const cell = (name: string) => {
-    const [x, y] = place(index(name))
-    return { left: `${x * 12.5}%`, top: `${y * 12.5}%`, width: '12.5%', height: '12.5%' }
-  }
-
   const locate = (e: PointerEvent) => {
     const box = root.current!.getBoundingClientRect()
     const x = ((e.clientX - box.left) / box.width) * 8
@@ -148,29 +146,31 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
   const occupied = new Set(pieces.map((p) => squareName(p.square)))
   const turn = fen.split(' ')[1] as Color
 
+  const from = drag?.from ?? selected
+
   return (
     <div
       ref={root} className="board" role="group" aria-label={label ?? 'Schachbrett'}
       onPointerDown={onDown} onPointerMove={onPointerMove} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}
     >
-      {lastMove && [lastMove.slice(0, 2), lastMove.slice(2, 4)].map((s, i) => (
-        <div key={`l${s}`} className="absolute" style={{ ...cell(s), background: lastMoveColor, opacity: i ? 0.72 : 0.45 }} />
-      ))}
-      {(drag?.from ?? selected) && <div className="absolute bg-[#f2d98b] opacity-70" style={cell((drag?.from ?? selected)!)} />}
-      {hint && <div className="absolute border-[3px] border-[#19a99b]" style={cell(hint)} />}
-      {drag?.over && targets.has(drag.over) && <div className="absolute rounded-full bg-[#2a2136]/25" style={{ ...cell(drag.over), scale: '1.9' }} />}
-
-      {coordinates && Array.from({ length: 8 }, (_, i) => {
-        const rank = orientation === 'w' ? 8 - i : i + 1
-        const file = 'abcdefgh'[orientation === 'w' ? i : 7 - i]
-        const ink = (dark: boolean) => (dark ? 'text-[#efe6ec]' : 'text-[#6f5d7e]')
-        return (
-          <div key={i} aria-hidden className="pointer-events-none text-[10px] leading-none font-bold">
-            <span className={`absolute left-[2px] ${ink(i % 2 === 1)}`} style={{ top: `calc(${i * 12.5}% + 2px)` }}>{rank}</span>
-            <span className={`absolute bottom-[2px] w-[12.5%] pr-[3px] text-right ${ink(i % 2 === 0)}`} style={{ left: `${i * 12.5}%` }}>{file}</span>
-          </div>
-        )
-      })}
+      <div className="board-squares" aria-hidden>
+        {Array.from({ length: 64 }, (_, i) => {
+          const [col, row] = [i % 8, Math.floor(i / 8)]
+          const name = squareName(orientation === 'w' ? (7 - row) * 8 + col : row * 8 + 7 - col)
+          const dark = (col + row) % 2 === 1
+          const background = name === from ? tint('#f0cf3c', 60, dark)
+            : lastMove?.slice(2, 4) === name ? tint(lastMoveColor, 66, dark)
+              : lastMove?.slice(0, 2) === name ? tint(lastMoveColor, 40, dark) : undefined
+          return (
+            <div key={name} className="square" style={{ background }} data-dark={dark || undefined} data-hint={hint === name || undefined}
+              data-over={(drag?.over === name && targets.has(name)) || undefined}
+              data-target={targets.has(name) ? (occupied.has(name) ? 'capture' : 'move') : undefined}>
+              {coordinates && col === 0 && <span className="rank">{name[1]}</span>}
+              {coordinates && row === 7 && <span className="file">{name[0]}</span>}
+            </div>
+          )
+        })}
+      </div>
 
       {pieces.map((p) => {
         const name = squareName(p.square)
@@ -183,12 +183,6 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
         )
       })}
 
-      {[...targets].map((t) => (
-        <div key={`t${t}`} className="pointer-events-none absolute grid place-items-center" style={cell(t)}>
-          {occupied.has(t) ? <div className="size-full rounded-full border-[5px] border-[#2a2136]/35" /> : <div className="size-[30%] rounded-full bg-[#2a2136]/35" />}
-        </div>
-      ))}
-
       {arrows.length > 0 && (
         <svg viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 z-10 size-full" aria-hidden>
           {arrows.map((a) => {
@@ -198,7 +192,7 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
             const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI
             const tip = length - 0.12
             return (
-              <path key={a.uci + a.color} transform={`translate(${x1} ${y1}) rotate(${angle})`} fill={a.color} opacity="0.88" stroke="#1f1b29" strokeOpacity="0.35" strokeWidth="0.025"
+              <path key={a.uci + a.color} transform={`translate(${x1} ${y1}) rotate(${angle})`} fill={a.color} opacity="0.88" stroke="#1b2023" strokeOpacity="0.5" strokeWidth="0.025"
                 d={`M0.28 -0.085 H${tip - 0.36} V-0.23 L${tip} 0 L${tip - 0.36} 0.23 V0.085 H0.28 Z`} />
             )
           })}
@@ -208,18 +202,18 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
       {badge && lastMove && (() => {
         const [x, y] = place(index(lastMove.slice(2, 4)))
         return (
-          <div className="pointer-events-none absolute z-20 w-[5.6%]" style={{ left: `${Math.min(94.4, x * 12.5 + 9.2)}%`, top: `${Math.max(0, y * 12.5 - 2.4)}%` }}>
-            <ClassBadge cls={badge} size="100%" label />
+          <div key={badge + lastMove} className="pointer-events-none absolute z-20 leading-none" style={{ left: `${Math.min(94, x * 12.5 + 9)}%`, top: `${Math.max(0, y * 12.5 - 2.5)}%` }}>
+            <ClassBadge cls={badge} size="6cqw" label />
           </div>
         )
       })()}
 
       {promotion && (
-        <div className="absolute inset-0 z-40 bg-[#1f1b29]/55" onPointerDown={(e) => { e.stopPropagation(); setPromotion(null) }}>
-          <div className="absolute flex w-[12.5%] flex-col bg-[#f6f0f4] shadow-xl"
-            style={{ left: cell(promotion.to).left, ...(place(index(promotion.to))[1] === 0 ? { top: 0 } : { bottom: 0 }) }}>
+        <div className="absolute inset-0 z-40 bg-[rgb(27_32_35/0.6)]" onPointerDown={(e) => { e.stopPropagation(); setPromotion(null) }}>
+          <div className="absolute flex w-[12.5%] flex-col border border-text bg-[var(--board-light)]"
+            style={{ left: `${place(index(promotion.to))[0] * 12.5}%`, ...(place(index(promotion.to))[1] === 0 ? { top: 0 } : { bottom: 0 }) }}>
             {(['q', 'n', 'r', 'b'] as const).map((t) => (
-              <button key={t} aria-label={`Umwandeln in ${NAMES[t]}`} className="aspect-square w-full"
+              <button key={t} aria-label={`Umwandeln in ${NAMES[t]}`} className="aspect-square w-full hover:bg-[var(--board-dark)]"
                 onPointerDown={(e) => { e.stopPropagation(); const { from, to } = promotion; setPromotion(null); onMove?.(from + to + t) }}>
                 <img src={pieceUrl(turn, t)} alt="" className="size-full" />
               </button>

@@ -1,5 +1,5 @@
 {
-  "name": "patzer",
+  "name": "chess-companion",
   "private": true,
   "version": "1.0.0",
   "description": "Schachpartien lokal analysieren: Stockfish, regelbasierter Coach, Eröffnungen und Aufgaben. Ohne Server, ohne API-Schlüssel.",
@@ -18,8 +18,8 @@
     "openings": "node scripts/build-openings.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/alegreya": "^6.0.1",
-    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^6.0.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
     "chess.js": "^1.4.0",
     "idb": "^8.0.4",
     "react": "^19.3.1",

@@ -16,14 +16,14 @@ export default defineConfig({
       manifest: {
         name: APP_NAME,
         short_name: APP_NAME,
-        description: 'Partien analysieren, Eröffnungen auswerten, aus eigenen Fehlern lernen. Alles auf dem Gerät.',
+        description: 'Verstehe deine Schachpartien und lerne aus deinen Fehlern. Alles bleibt auf dem Gerät.',
         lang: 'de',
         start_url: './',
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#1f1b29',
-        theme_color: '#1f1b29',
+        background_color: '#1b2023',
+        theme_color: '#1b2023',
         categories: ['games', 'education'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

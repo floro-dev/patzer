@@ -10,8 +10,13 @@ interface Schema extends DBSchema {
 
 let connection: Promise<IDBPDatabase<Schema>> | undefined
 
+/** Antwortet die Datenbank nicht (kommt in WebKit nach einem abgebrochenen ersten Start vor), lieber melden als ewig warten. */
+const withTimeout = <T>(work: Promise<T>) =>
+  Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Der lokale Speicher antwortet nicht.')), 8000))])
+
+// Der Name „patzer“ stammt aus der Zeit vor der Umbenennung und bleibt, damit vorhandene Partien erhalten bleiben.
 const db = () =>
-  (connection ??= openDB<Schema>('patzer', 1, {
+  withTimeout(connection ??= openDB<Schema>('patzer', 1, {
     upgrade(d) {
       d.createObjectStore('games', { keyPath: 'id' })
       d.createObjectStore('pgns')
@@ -68,7 +73,7 @@ export async function clearAll() {
 }
 
 export interface Backup {
-  app: 'patzer'
+  app: 'chesscompanion' | 'patzer'
   version: 1
   createdAt: string
   games: { meta: GameMeta; pgn: string }[]
@@ -83,15 +88,15 @@ export async function exportBackup(): Promise<Backup> {
   ])
   const pgnOf = new Map(ids.map((id, i) => [id, pgns[i]]))
   return {
-    app: 'patzer', version: 1, createdAt: new Date().toISOString(),
+    app: 'chesscompanion', version: 1, createdAt: new Date().toISOString(),
     games: metas.map((meta) => ({ meta, pgn: pgnOf.get(meta.id) ?? '' })), analyses, puzzles,
   }
 }
 
 export async function restoreBackup(raw: unknown): Promise<number> {
   const b = raw as Partial<Backup> | null
-  if (b?.app !== 'patzer' || b.version !== 1 || !Array.isArray(b.games) || !Array.isArray(b.analyses) || !Array.isArray(b.puzzles))
-    throw new Error('Das ist keine Patzer-Sicherung.')
+  if ((b?.app !== 'chesscompanion' && b?.app !== 'patzer') || b.version !== 1 || !Array.isArray(b.games) || !Array.isArray(b.analyses) || !Array.isArray(b.puzzles))
+    throw new Error('Das ist keine ChessCompanion-Sicherung.')
   await putGames(b.games)
   const tx = (await db()).transaction(['analyses', 'puzzles'], 'readwrite')
   for (const a of b.analyses) void tx.objectStore('analyses').put(a)

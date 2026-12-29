@@ -42,6 +42,23 @@ describe('Zugkategorien', () => {
     expect(classifyMove({ ...base, before: { cp: 350 }, after: { cp: 20 }, second: { cp: 0 }, previous: 'blunder' })).toBe('miss')
     expect(classifyMove({ ...base, before: { mate: 2 }, after: { cp: 100 }, second: { cp: 90 }, previous: 'best' })).toBe('miss')
   })
+  it('lobt keinen Zug, der ein vermeidbares Matt zulässt, auch nicht in verlorener Stellung', () => {
+    const lost = { ...base, before: { cp: -1300 }, second: { cp: -1400 } }
+    expect(classifyMove({ ...lost, after: { mate: -1 } })).toBe('blunder')
+    expect(classifyMove({ ...lost, after: { mate: -3 } })).toBe('mistake')
+    expect(classifyMove({ ...lost, after: { mate: -9 } })).toBe('inaccuracy')
+  })
+  it('unterscheidet bei unabwendbarem Matt zwischen Durchhalten und Verkürzen', () => {
+    const doomed = { ...base, before: { mate: -3 }, second: { mate: -2 } }
+    expect(classifyMove({ ...doomed, after: { mate: -1 } })).toBe('mistake')
+    expect(classifyMove({ ...doomed, after: { mate: -2 } })).toBe('inaccuracy')
+    expect(classifyMove({ ...doomed, after: { mate: -3 } })).toBe('best')
+    expect(classifyMove({ ...doomed, isBest: true, sacrifice: true, after: { mate: -3 } })).toBe('best')
+  })
+  it('lobt keinen Zug, der in verlorener Stellung noch Material einstellt', () => {
+    expect(classifyMove({ ...base, before: { cp: -900 }, after: { cp: -1400 } })).toBe('inaccuracy')
+    expect(classifyMove({ ...base, before: { cp: 1400 }, after: { cp: 900 } })).toBe('good')
+  })
   it('ein einziger legaler Zug ist nie ein Geniestreich', () => {
     expect(classifyMove({ ...base, isBest: true, legalMoves: 1, second: undefined })).toBe('best')
   })

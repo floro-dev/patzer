@@ -43,8 +43,10 @@ export interface MoveFacts {
   /** Eigene Figuren, die nach dem Zug mit Gewinn geschlagen werden können */
   hanging: Hanging[]
   hangingBefore: Hanging[]
-  /** Neu angegriffene Figur des Gegners */
+  /** Figur des Gegners, die der Zug selbst neu angreift */
   attacks?: Hanging
+  /** Weitere Figur des Gegners, die gleichzeitig hängt, aber nicht durch diesen Zug angegriffen wird */
+  alsoHanging?: Hanging
   rescued?: Hanging
   capturedForFree: boolean
   /** Die erwartete Antwort schlägt auf demselben Feld zurück */
@@ -101,40 +103,42 @@ function findMateThreat(fen: string, mover: Color): MoveFacts['mateThreat'] {
 }
 
 /**
- * Materialsaldo entlang einer Variante. Gezählt wird bis zur letzten „ruhigen“ Stelle
- * innerhalb von `limit` Halbzügen, damit kein halber Abtausch als Gewinn erscheint.
+ * Materialsaldo entlang einer Variante, etwa `horizon` Halbzüge weit. Gezählt wird nur an „ruhigen“ Stellen,
+ * also wenn als Nächstes nicht geschlagen wird. Läuft am Horizont noch ein Abtausch, wird er zu Ende gerechnet.
  */
-function materialAlong(fen: string, moves: string[], limit = 7): MaterialSwing {
+function materialAlong(fen: string, moves: string[], horizon = 7): MaterialSwing {
   const chess = new Chess(fen)
   const mover = chess.turn()
   const start = material(parseBoard(fen), mover) - material(parseBoard(fen), other(mover))
   const won: PieceType[] = []
   const lost: PieceType[] = []
   const played: Move[] = []
-  for (const uci of moves.slice(0, limit + 1)) {
+  for (const uci of moves) {
     const m = tryMove(chess, uci)
     if (!m) break
     played.push(m)
   }
   let end = 0
-  for (let i = 1; i <= Math.min(limit, played.length); i++) {
+  for (let i = 1; i <= played.length; i++) {
     const next = played[i]
     const last = played[i - 1]
     if (next ? !next.captured : !last.captured || see(parseBoard(last.after), sq(last.to), other(last.color)) === 0) end = i
+    if (end >= horizon) break
   }
   if (!end) return { net: 0, won, lost }
   for (const m of played.slice(0, end)) if (m.captured) (m.color === mover ? won : lost).push(m.captured)
   const final = parseBoard(played[end - 1].after)
   const net = material(final, mover) - material(final, other(mover)) - start
-  // Gleiches gegen Gleiches kürzen, Springer und Läufer gelten als gleichwertig.
-  const kind = (t: PieceType) => (t === 'b' ? 'n' : t)
-  for (let i = won.length - 1; i >= 0; i--) {
-    const j = lost.findIndex((l) => kind(l) === kind(won[i]))
-    if (j >= 0) {
-      lost.splice(j, 1)
-      won.splice(i, 1)
+  // Gleiches gegen Gleiches kürzen, erst dieselbe Figurenart, dann Springer gegen Läufer.
+  const minor = (t: PieceType) => t === 'n' || t === 'b'
+  for (const same of [(a: PieceType, b: PieceType) => a === b, (a: PieceType, b: PieceType) => minor(a) && minor(b)])
+    for (let i = won.length - 1; i >= 0; i--) {
+      const j = lost.findIndex((l) => same(l, won[i]))
+      if (j >= 0) {
+        lost.splice(j, 1)
+        won.splice(i, 1)
+      }
     }
-  }
   const byValue = (a: PieceType, b: PieceType) => VALUE[b] - VALUE[a]
   return { net, won: won.sort(byValue), lost: lost.sort(byValue) }
 }
@@ -196,7 +200,9 @@ export function analyzeMove(fen: string, uci: string, continuation: string[]): M
   const hanging = hangingPieces(after, mover)
   const hangingBefore = hangingPieces(before, mover)
   const theirsBefore = new Map(hangingPieces(before, enemy).map((h) => [h.square, h.gain]))
-  const theirs = hangingPieces(after, enemy).filter((h) => h.gain > (theirsBefore.get(h.square) ?? 0))
+  const theirsAfter = hangingPieces(after, enemy)
+  const theirs = theirsAfter.filter((h) => h.gain > (theirsBefore.get(h.square) ?? 0) && attackersOf(after, h.square, mover).includes(to))
+  const attacks = theirs.find((h) => h.type !== 'p') ?? theirs[0]
   const trapped = theirs.find((h) => isTrapped(after, h.square))
   const rescued = hangingBefore.find((h) =>
     h.type !== 'p' && !hanging.some((n) => n.square === (h.square === from ? to : h.square)))
@@ -215,7 +221,8 @@ export function analyzeMove(fen: string, uci: string, continuation: string[]): M
     trapped: trapped && { square: trapped.square, type: trapped.type },
     material: materialAlong(fen, line),
     hanging, hangingBefore,
-    attacks: theirs.find((h) => h.type !== 'p') ?? theirs[0],
+    attacks,
+    alsoHanging: attacks && theirsAfter.find((h) => h.type !== 'p' && !attackersOf(after, h.square, mover).includes(to)),
     rescued,
     capturedForFree: !!move.captured && captureGain(before, from, to) >= Math.max(1, VALUE[move.captured] - 0.5),
     traded: !!move.captured && continuation[0]?.slice(2, 4) === move.to,
