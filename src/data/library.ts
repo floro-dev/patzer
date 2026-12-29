@@ -14,7 +14,7 @@ interface Library {
   games: GameMeta[]
   puzzles: Puzzle[]
   /** Kurze Rückmeldung nach einem Import, wird in der Partienliste gezeigt */
-  notice: string | null
+  notice: { text: string; offerPgn?: boolean } | null
 }
 export const library = createStore<Library>({ ready: false, failed: null, games: [], puzzles: [], notice: null })
 

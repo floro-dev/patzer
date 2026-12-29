@@ -72,7 +72,8 @@ export function GamesView() {
       <InstallHint />
       <div className="mb-8 grid gap-3">
         {failed && <Notice tone="error">{failed}</Notice>}
-        {notice && <Notice>{notice}</Notice>}
+        {notice && <Notice>{notice.text}</Notice>}
+        {notice?.offerPgn && <LinkButton href={href.pgn}>Partie sofort selbst einfügen</LinkButton>}
         <LinkButton variant="primary" href={href.import}>Neue Partien holen</LinkButton>
         <AnalysisStatus games={games} />
       </div>

@@ -3,6 +3,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button, Icon, type IconName } from './components/ui'
 import { library, loadLibrary } from './data/library'
 import { settings } from './data/settings'
+import { syncGames } from './data/sync'
 import { TrainerWelcome } from './trainer/Trainer'
 import { href, parseRoute, useHash, type Route } from './router'
 import { openingById } from './training/openings'
@@ -82,6 +83,14 @@ export function App() {
   const { trainer } = settings.use()
   useTheme()
   useEffect(() => void loadLibrary(), [])
+  // Neue Partien von selbst holen: beim Start und jedes Mal, wenn die App wieder nach vorn kommt.
+  useEffect(() => {
+    if (!ready) return
+    const check = () => { if (document.visibilityState === 'visible') void syncGames() }
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [ready])
   useEffect(() => { scrollTo(0, 0) }, [route.view])
   // Die Hauptnavigation erscheint nur auf den vier Startseiten. Unterseiten haben einen Zurück-Link.
   const tabs = ready && trainer !== null && TABS.some((t) => t.view === route.view) && !(route.view === 'practice' && route.gameId)

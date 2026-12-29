@@ -141,6 +141,23 @@ describe('Chess.com', () => {
     serve({})
     await expect(fetchRecent('ich', 10)).rejects.toThrow(/noch keine Partien/)
   })
+  it('fragt immer frisch nach, statt alte Antworten aus dem Zwischenspeicher zu nehmen', async () => {
+    serve({ '2025/12': [game(1)] })
+    await fetchRecent('ich', 10)
+    for (const [, init] of vi.mocked(fetch).mock.calls) expect(init).toMatchObject({ cache: 'no-cache' })
+  })
+  it('nennt die neueste Partie, die Chess.com kennt', async () => {
+    serve({ '2025/12': [game(1), game(9)] })
+    expect((await fetchRecent('ich', 10)).newest).toEqual({ end: 9, opponent: 'du' })
+  })
+  it('holt beim Abgleich nur, was seit dem letzten Mal dazukam', async () => {
+    serve({ '2025/11': [game(1), game(2)], '2025/12': [game(3), game(4), game(5)] })
+    expect(rounds(await fetchRecent('ich', 50, { since: 3 }))).toEqual([5, 4])
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(2) // Liste und neuester Monat, der ältere ist unnötig
+    const nothing = await fetchRecent('ich', 50, { since: 5 })
+    expect(nothing.games).toEqual([])
+    expect(nothing.newest).toEqual({ end: 5, opponent: 'du' })
+  })
   it('erklärt Fehler verständlich', async () => {
     respond({}, 404)
     await expect(fetchRecent('gibtsnicht', 10)).rejects.toThrow(/Schreibweise/)

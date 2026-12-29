@@ -14,11 +14,13 @@ export interface Settings {
   importCount: 10 | 50 | 100
   /** null = noch nicht gefragt */
   trainer: Animal | 'none' | null
+  /** Ende der neuesten Partie, die schon abgeholt wurde (Sekunden). Ältere bringt der Abgleich nicht zurück, auch gelöschte nicht. */
+  syncedUntil: number
 }
 
 // Schlüssel aus der Zeit vor der Umbenennung, damit Einstellungen erhalten bleiben
 const KEY = 'patzer-settings'
-const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null }
+const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null, syncedUntil: 0 }
 
 function load(): Settings {
   try {

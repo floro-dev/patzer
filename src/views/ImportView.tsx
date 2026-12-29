@@ -3,18 +3,22 @@ import { APP_NAME } from '../appName'
 import { InstallHint } from '../components/InstallHint'
 import { Button, Choice, Field, LinkButton, Notice, Page, Progress } from '../components/ui'
 import { importPgn } from '../chess/pgn'
-import { fetchRecent } from '../data/chesscom'
+import { fetchRecent, type RecentGames } from '../data/chesscom'
 import { addGames, library } from '../data/library'
 import { settings, updateSettings, type Settings } from '../data/settings'
-import { plural } from '../format'
+import { formatMoment, plural } from '../format'
 import { go, href } from '../router'
 
 /** Meldet das Ergebnis in der Partienliste und geht dorthin. */
-function finish(added: number, known: number, skipped: number) {
+function finish(added: number, known: number, skipped: number, newest?: RecentGames['newest']) {
+  if (!added && newest) {
+    library.set({ notice: { text: `Keine neuen Partien. Die neueste, die Chess.com gerade kennt, ist ${formatMoment(newest.end * 1000)} gegen ${newest.opponent} zu Ende gegangen. Frisch gespielte Partien gibt Chess.com oft erst später frei.`, offerPgn: true } })
+    return go(href.games)
+  }
   const parts = [added ? `${plural(added, 'neue Partie', 'neue Partien')} geladen.` : 'Alles schon da, keine neuen Partien.']
   if (added && known) parts.push(`${known} ${known === 1 ? 'war' : 'waren'} schon da.`)
   if (skipped) parts.push(`${plural(skipped, 'Partie', 'Partien')} ausgelassen (Varianten oder nicht lesbar).`)
-  library.set({ notice: parts.join(' ') })
+  library.set({ notice: { text: parts.join(' ') } })
   go(href.games)
 }
 
@@ -34,8 +38,8 @@ export function ImportForm() {
     try {
       const result = await fetchRecent(user, importCount, { onProgress: setProgress })
       const { added, known } = await addGames(result.games)
-      updateSettings({ usernames: [user, ...usernames.filter((u) => u.toLowerCase() !== user.toLowerCase())] })
-      finish(added.length, known, result.variants + result.errors.length)
+      updateSettings({ usernames: [user, ...usernames.filter((u) => u.toLowerCase() !== user.toLowerCase())], syncedUntil: Math.max(settings.get().syncedUntil, result.newest?.end ?? 0) })
+      finish(added.length, known, result.variants + result.errors.length, result.newest)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Das hat nicht geklappt. Versuch es noch einmal.')
       setProgress(null)
@@ -100,18 +104,33 @@ export function PgnView() {
     }
   }
 
+  const paste = async () => {
+    try {
+      const clip = await navigator.clipboard.readText()
+      if (!clip.trim()) return setError('Die Zwischenablage ist leer. Kopiere zuerst die PGN deiner Partie.')
+      setText(clip)
+      await run(clip)
+    } catch {
+      setError('Das Einfügen wurde nicht erlaubt. Halte den Finger auf das Textfeld und wähle „Einsetzen“.')
+    }
+  }
+
   return (
     <Page title="PGN einfügen" back={{ href: href.games, label: 'Partien' }}>
       <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); void run(text) }}>
+        <div className="grid gap-3">
+          <p className="text-muted">Kopiere die Partie in der Chess.com-App als PGN (über „Teilen“) und tippe dann hier.</p>
+          <Button variant="primary" loading={loading} onClick={() => void paste()}>Aus der Zwischenablage laden</Button>
+        </div>
         <div>
-          <label htmlFor="pgn" className="mb-2 block font-semibold">Text der Partie</label>
+          <label htmlFor="pgn" className="mb-2 block font-semibold">Oder hier einfügen</label>
           <textarea id="pgn" value={text} onChange={(e) => setText(e.target.value)} rows={7} disabled={loading} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="1. e4 e5 2. Nf3 Nc6 …"
             className="block w-full rounded-m border border-edge bg-surface px-4 py-3 font-mono text-text transition-colors duration-100 placeholder:text-muted hover:border-text" />
         </div>
         <Choice label="Ich habe gespielt mit" value={color} onChange={setColor} disabled={loading} options={[{ value: 'auto', label: 'Automatisch' }, { value: 'w', label: 'Weiß' }, { value: 'b', label: 'Schwarz' }]} />
         {error && <Notice tone="error">{error}</Notice>}
         <div className="grid gap-3">
-          <Button type="submit" variant="primary" loading={loading} disabled={!text.trim()}>Partie laden</Button>
+          <Button type="submit" disabled={!text.trim() || loading}>Partie laden</Button>
           {/* Ohne accept-Filter: iOS graut .pgn-Dateien sonst aus. */}
           <input ref={file} type="file" multiple hidden onChange={async (e) => {
             const files = [...(e.target.files ?? [])]
