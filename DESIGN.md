@@ -21,6 +21,8 @@ Alle Werte stehen als CSS Custom Properties in `src/styles/tokens.css`. Komponen
 
 Die zehn Zugkategorien haben eigene Farben (`--c-…`). Sie tragen Bedeutung und erscheinen immer zusammen mit einem Zeichen, nie allein.
 
+Bei Schachmatt weichen sie zwei Symbolen an den Königen: Krone auf `--win` für den Sieger, gekippter König auf `--loss` für den Verlierer.
+
 ## Typografie
 
 - **Oberfläche:** Atkinson Hyperlegible Next. Entworfen für gute Lesbarkeit, `1`, `l` und `I` sind klar verschieden.
