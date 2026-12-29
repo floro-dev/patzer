@@ -161,17 +161,18 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
         </Speech>
       </section>
       <div className="mt-2 grid grid-cols-2 gap-3">
+        {/* Hauptknopf rechts am Daumen, „Lösung zeigen“ bleibt immer links. */}
         {over ? (
           <>
-            <Button variant="primary" onClick={onNext}>{others > 0 ? 'Nächste' : 'Fertig'}</Button>
             <LinkButton className="min-h-13" href={href.walk(puzzle.gameId, puzzle.ply + 1)}>In der Partie</LinkButton>
+            <Button variant="primary" onClick={onNext}>{others > 0 ? 'Nächste' : 'Fertig'}</Button>
           </>
         ) : (
           <>
+            <Button className="min-h-13" disabled={phase.step === 'checking'} onClick={reveal}>Lösung zeigen</Button>
             {phase.step === 'wrong' || phase.step === 'close'
               ? <Button variant="primary" onClick={() => setPhase({ step: 'solve' })}>Nochmal</Button>
               : <Button className="min-h-13" disabled={hint || phase.step === 'checking'} onClick={() => { setHint(true); clean.current = false }}>Tipp</Button>}
-            <Button className="min-h-13" disabled={phase.step === 'checking'} onClick={reveal}>Lösung zeigen</Button>
           </>
         )}
       </div>

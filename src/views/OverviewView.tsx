@@ -110,8 +110,8 @@ function Overview(props: LoadedGame) {
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-[600px] gap-3 px-4 py-3">
-          <LinkButton variant="primary" href={href.walk(meta.id, 1)} className="flex-1">Partie durchgehen</LinkButton>
           {tasks > 0 && <LinkButton href={href.practice(meta.id)} className="min-h-13">{tasks === 1 ? 'Fehler üben' : `${tasks} Fehler üben`}</LinkButton>}
+          <LinkButton variant="primary" href={href.walk(meta.id, 1)} className="flex-1">Partie durchgehen</LinkButton>
         </div>
       </div>
     </main>
