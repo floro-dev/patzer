@@ -28,7 +28,7 @@ export const PERSONAS: Record<Animal, Persona> = {
     saysRival: {
       brilliant: 'Angeber.', great: 'Na gut. Der war nicht übel.', best: 'Pff. Hätte ich auch gesehen.',
       excellent: 'Ich knurre mal vorsichtshalber.', good: 'Langweilig. Los, du bist dran!', book: 'Den kenn ich auch.',
-      inaccuracy: 'Ha, da ist eine Lücke!', mistake: 'Fehler! Los, fass!', miss: 'Nicht gesehen! Selbst schuld.', blunder: 'Hahaha! Ich kann nicht mehr!',
+      inaccuracy: 'Ha, da hat jemand gepennt!', mistake: 'Ha, Fehler! Weiter so da drüben!', miss: 'Nicht gesehen! Selbst schuld.', blunder: 'Hahaha! Ich kann nicht mehr!',
     },
   },
   nico: {
@@ -41,7 +41,7 @@ export const PERSONAS: Record<Animal, Persona> = {
     saysRival: {
       brilliant: 'Uff, der war stark. Wir bleiben dran!', great: 'Starker Zug da drüben. Kopf hoch!', best: 'Gut gespielt. Das kannst du auch.',
       excellent: 'Ordentlich. Bleib schön aufmerksam.', good: 'Alles ruhig. Du bist dran!', book: 'Auch das steht in meinem Buch.',
-      inaccuracy: 'Da wackelt dein Gegner ein bisschen.', mistake: 'Ein Fehler! Schnapp ihn dir!', miss: 'Glück gehabt, das wurde übersehen!', blunder: 'Ein Patzer! Das ist deine Chance!',
+      inaccuracy: 'Da wackelt dein Gegner ein bisschen.', mistake: 'Ein Fehler! Das hilft uns.', miss: 'Glück gehabt, das wurde übersehen!', blunder: 'Ein Patzer! Das ist deine Chance!',
     },
   },
   shoki: {
@@ -54,7 +54,7 @@ export const PERSONAS: Record<Animal, Persona> = {
     saysRival: {
       brilliant: 'Beeindruckend. Leider nicht von dir.', great: 'Den hätte ich auch gespielt.', best: 'Solide Arbeit da drüben.',
       excellent: 'Sauber. Bleib wachsam.', good: 'Nichts, was mich weckt.', book: 'Theorie. Gähn.',
-      inaccuracy: 'Dein Gegner wird nachlässig.', mistake: 'Beute. Jetzt zuschlagen.', miss: 'Übersehen. Wie ein Hund.', blunder: 'Peinlich. Zum Glück nicht für dich.',
+      inaccuracy: 'Dein Gegner wird nachlässig.', mistake: 'Ein Fehler. Wie zuvorkommend.', miss: 'Übersehen. Wie ein Hund.', blunder: 'Peinlich. Zum Glück nicht für dich.',
     },
   },
 }

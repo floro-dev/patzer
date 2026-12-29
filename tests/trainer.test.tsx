@@ -25,6 +25,10 @@ describe('Trainer', () => {
     for (const m of ['brilliant', 'great', 'best', 'excellent', 'good'] as const) expect(happy).not.toContain(reaction(m, true))
     for (const m of MOODS) expect(reaction(m, false)).toBe(m)
   })
+  it('verspricht bei Fehlern des Gegners nichts zum Schlagen, denn oft gibt es nichts', () => {
+    for (const a of ANIMALS)
+      for (const m of ['inaccuracy', 'mistake', 'miss', 'blunder'] as const) expect(PERSONAS[a].saysRival[m]).not.toMatch(/schnapp|fass|beute|zuschlag|hol |nimm|lücke/i)
+  })
   it('Nico hat nur sein rechtes Vorderbein (vom Betrachter aus links)', () => {
     for (const mood of ['brilliant', 'book', 'blunder'] as const) {
       expect(draw('nico', mood)).toMatch(/c-(cheer|hold|cover)-l/)

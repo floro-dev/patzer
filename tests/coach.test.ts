@@ -41,6 +41,35 @@ describe('Coach auf echten Partien', () => {
   }
   const all = (c: Comment) => `${c.headline} ${c.text} ${c.better ?? ''}`
 
+  describe('Fehler ohne Materialgewinn (Sa3)', () => {
+    const KNIGHT_A3 = '1. d4 d5 2. e3 e5 3. f3 Nf6 4. g3 Nc6 5. c3 Bf5 6. Na3 *'
+    /** Bewertung und beste Antwort fest vorgeben, damit der Text nicht von der Rechentiefe abhängt */
+    async function fixed(me: Color | null, reply: string[], before = -154, after = -267) {
+      const game = parseGame(KNIGHT_A3)
+      const analysis = await analyzeGame(engine, 'g', game, { depth: 6 })
+      analysis.classes[10] = 'mistake'
+      analysis.evals[10] = { ...analysis.evals[10], cp: before, lines: [{ cp: before, pv: ['g1h3', 'f8d6'] }] }
+      analysis.evals[11] = { ...analysis.evals[11], cp: after, lines: [{ cp: after, pv: reply }] }
+      return explainMove({ ply: 10, game, analysis, opening: await findOpening(game.fens), me })
+    }
+    it('nennt den Schaden an der Bauernstellung', async () => {
+      const line = ['f8a3', 'b2a3', 'h7h5']
+      expect((await fixed('b', line)).text).toBe('Nach ⟦Bxa3⟧ ⟦bxa3⟧ hat dein Gegner Doppelbauern auf der a-Linie, die sich nicht gegenseitig decken können.')
+      expect((await fixed('w', line)).text).toMatch(/hast du Doppelbauern auf der a-Linie/)
+      expect((await fixed('b', ['f8a3', 'd1a4', 'a3b2'])).text).not.toMatch(/Doppelbauern/)
+    })
+    it('sagt, wer Vorteil abgibt und trotzdem besser steht', async () => {
+      const line = ['h7h5', 'd4e5', 'c6e5']
+      expect((await fixed('b', line, 420, 200)).text).toBe('Damit gibt dein Gegner einen Teil des Vorteils ab, steht aber weiter klar besser.')
+      expect((await fixed('w', line, 420, 200)).text).toBe('Damit gibst du einen Teil des Vorteils ab, stehst aber weiter klar besser.')
+    })
+    it('sagt, für wen es schwieriger wird', async () => {
+      const line = ['h7h5', 'd4e5', 'c6e5']
+      expect((await fixed('b', line)).text).toBe('Damit wird es für deinen Gegner noch schwieriger. Du stehst klar besser.')
+      expect((await fixed('w', line)).text).toBe('Damit wird es für dich noch schwieriger. Dein Gegner steht klar besser.')
+      expect((await fixed(null, line)).text).toMatch(/^Damit wird es für Weiß noch schwieriger/)
+    })
+  })
   it('erlaubtes Matt wird benannt', async () => {
     const c = await comment('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0', 5, 'b')
     expect(c.cls).toBe('blunder')

@@ -1,10 +1,10 @@
 import { Chess } from 'chess.js'
 import { fileOf, isEndgame, material, rankOf, squareName, VALUE } from '../chess/board'
 import { mateFor, winChance } from '../chess/evaluation'
-import { analyzeMove, type MaterialSwing, type MatePattern, type MoveFacts } from '../chess/motifs'
+import { analyzeMove, tryMove, type MaterialSwing, type MatePattern, type MoveFacts } from '../chess/motifs'
 import type { OpeningInfo } from '../chess/openings'
 import type { ParsedGame } from '../chess/pgn'
-import type { Color, EngineLine, GameAnalysis, MoveClass, PieceType, Score } from '../chess/types'
+import type { Color, EngineLine, GameAnalysis, MoveClass, PieceType, PositionEval, Score } from '../chess/types'
 import { other } from '../chess/types'
 import { accusative, capitalize, count, list, mv, pieceName, Voice } from './grammar'
 
@@ -152,8 +152,31 @@ function openingIssue(f: MoveFacts, input: CoachInput, v: Voice): Idea | null {
 
 const castlingOf = (fen: string, c: Color) => fen.split(' ')[2].replace(c === 'w' ? /[^KQ]/g : /[^kq]/g, '')
 
+/**
+ * Tauscht der Gegner eine Leichtfigur so, dass ein Bauer zurückschlägt und dahinter oder davor
+ * schon einer steht? Dann bleibt trotz gleichem Material ein bleibender Schaden.
+ */
+function doubledPawns(fen: string, after: PositionEval, me: Color, v: Voice): { text: string; tag: string } | null {
+  const [first] = after.lines
+  for (const line of after.lines) {
+    // Auch die zweitbeste Antwort zählt, wenn sie praktisch genauso stark ist.
+    if (line.cp === undefined || first.cp === undefined || Math.abs(line.cp - first.cp) > 30) continue
+    const [take, back] = line.pv
+    if (!take || !back || take.slice(2, 4) !== back.slice(2, 4)) continue
+    const chess = new Chess(fen)
+    const files = () => chess.board().flat().filter((p) => p?.type === 'p' && p.color === me && p.square[0] === back[2]).length
+    const before = files()
+    const x = tryMove(chess, take)
+    if (!x?.captured || !'nb'.includes(x.captured) || !'nb'.includes(x.piece)) continue
+    const y = tryMove(chess, back)
+    if (y?.piece !== 'p' || before < 1 || files() <= before) continue
+    return { tag: 'Doppelbauern', text: `Nach ${mv(x.san)} ${mv(y.san)} ${v.verb(me, 'hast du', `hat ${v.who(me)}`)} Doppelbauern auf der ${back[2]}-Linie, die sich nicht gegenseitig decken können` }
+  }
+  return null
+}
+
 /** Warum ist der Zug schlecht? Untersucht die beste Antwort des Gegners. */
-function refutation(f: MoveFacts, reply: MoveFacts | null, before: Score, after: Score, v: Voice): { text: string; tag: string } | null {
+function refutation(f: MoveFacts, reply: MoveFacts | null, before: Score, after: Score, v: Voice, structure: () => { text: string; tag: string } | null): { text: string; tag: string } | null {
   const me = f.color
   const foe = other(me)
   const foeMate = mateFor(after, foe)
@@ -194,11 +217,13 @@ function refutation(f: MoveFacts, reply: MoveFacts | null, before: Score, after:
     return { tag: idea.tag === 'Materialgewinn' ? 'Materialverlust' : idea.tag, text: `Das lässt ${mv(reply.san)} zu: Der Zug ${idea.text}${cost}` }
   }
   if (loss) return { tag: 'Materialverlust', text: `Nach ${mv(reply.san)} ${v.verb(me, 'verlierst du', `verliert ${v.who(me)}`)} in der besten Fortsetzung ${loss}` }
+  const damage = structure()
+  if (damage) return damage
   if (takesBack) return { tag: 'Ungünstiger Abtausch', text: `Dieser Abtausch nützt vor allem ${v.who(foe, 'dat')}` }
 
   const from = winChance(before, me)
   const to = winChance(after, me)
-  if (from >= 65 && to < 60) return { tag: 'Vorteil verspielt', text: `Damit ist der Vorteil weitgehend weg, die beste Antwort ist ${mv(reply.san)}` }
+  if (from >= 65 && to < 60) return { tag: 'Vorteil verspielt', text: `Damit ${v.verb(me, 'verspielst', 'verspielt')} ${v.who(me)} den Vorteil weitgehend, die beste Antwort ist ${mv(reply.san)}` }
   if (from >= 40 && to < 35) return { tag: 'Initiative abgegeben', text: `Danach ${v.verb(foe, 'übernimmst', 'übernimmt')} ${v.who(foe)} mit ${mv(reply.san)} das Kommando` }
   return null
 }
@@ -254,9 +279,9 @@ function standing(score: Score, v: Voice): string {
   const side: Color = cp >= 0 ? 'w' : 'b'
   const size = Math.abs(cp)
   if (size < 40) return 'Die Stellung ist ausgeglichen'
-  const amount = size < 120 ? 'etwas besser' : size < 300 ? 'klar besser' : 'auf Gewinn'
-  return `${capitalize(v.says(side, 'stehst', 'steht'))} ${amount}`
+  return `${capitalize(v.says(side, 'stehst', 'steht'))} ${strength(size)}`
 }
+const strength = (size: number) => (size < 120 ? 'etwas besser' : size < 300 ? 'klar besser' : 'auf Gewinn')
 
 /** Erklärt den Halbzug `ply` der Partie. */
 export function explainMove(input: CoachInput): Comment {
@@ -357,7 +382,7 @@ export function explainMove(input: CoachInput): Comment {
     tags.add('Verpasste Taktik')
     parts.push(`${capitalize(v.who(other(mover)))} ${v.verb(other(mover), 'hattest', 'hatte')} gerade einen Fehler gemacht, aber ${v.says(mover, 'lässt', 'lässt')} die Chance liegen`)
   }
-  const why = missedRecapture(input, facts, v) ?? refutation(facts, reply, before, after, v)
+  const why = missedRecapture(input, facts, v) ?? refutation(facts, reply, before, after, v, () => doubledPawns(game.fens[ply + 1], after, mover, v))
   if (why && !(cls === 'miss' && why.tag === 'Vorteil verspielt')) parts.push(say(why))
   else if (!parts.length) parts.push(say(openingIssue(facts, input, v)) ?? drift(before, after, mover, v))
   if (best?.tag && !missedMate && (cls === 'mistake' || cls === 'blunder') && VALUE_TAGS.has(best.tag)) tags.add('Verpasste Taktik')
@@ -372,7 +397,11 @@ export function explainMove(input: CoachInput): Comment {
 /** Kein greifbares Motiv: Der Zug verschlechtert nur die Bewertung. */
 function drift(before: Score, after: Score, mover: Color, v: Voice): string {
   const from = winChance(before, mover)
-  const what = from >= 60 ? 'Das gibt einen Teil des Vorteils ab' : from >= 40 ? `Das überlässt ${v.who(other(mover), 'dat')} die Initiative` : 'Das macht die Lage noch schwieriger'
+  const what = from >= 60 ? `Damit ${v.verb(mover, 'gibst', 'gibt')} ${v.who(mover)} einen Teil des Vorteils ab`
+    : from >= 40 ? `Das überlässt ${v.who(other(mover), 'dat')} die Initiative`
+      : `Damit wird es für ${v.who(mover, 'akk')} noch schwieriger`
+  const cp = (after.cp ?? 0) * (mover === 'w' ? 1 : -1)
+  if (from >= 60 && after.mate === undefined && !after.over && cp >= 40) return `${what}, ${v.verb(mover, 'stehst', 'steht')} aber weiter ${strength(cp)}`
   const now = standing(after, v)
   return now ? `${what}. ${now}` : what
 }
