@@ -13,7 +13,7 @@ import { RepliesLesson, SetupLesson } from './views/LessonView'
 import { OverviewView } from './views/OverviewView'
 import { PracticeView } from './views/PracticeView'
 import { SettingsView } from './views/SettingsView'
-import { OpeningView, TrainingView, UnknownOpening } from './views/TrainingView'
+import { OpeningView, PositionsView, TrainingView, UnknownOpening } from './views/TrainingView'
 import { WalkView } from './views/WalkView'
 
 const TABS: { view: Route['view']; to: string; label: string; icon: IconName }[] = [
@@ -58,10 +58,16 @@ function Screen({ route }: { route: Route }) {
     case 'training': return <TrainingView />
     case 'opening':
     case 'setup':
+    case 'positions':
     case 'replies': {
       const def = openingById(route.id)
       if (!def) return <UnknownOpening />
-      return route.view === 'opening' ? <OpeningView key={def.id} def={def} /> : route.view === 'setup' ? <SetupLesson key={def.id} def={def} /> : <RepliesLesson key={def.id} def={def} />
+      switch (route.view) {
+        case 'opening': return <OpeningView key={def.id} def={def} />
+        case 'setup': return <SetupLesson key={def.id} def={def} />
+        case 'positions': return <PositionsView key={def.id} def={def} />
+        case 'replies': return <RepliesLesson key={def.id + route.from} def={def} from={route.from} />
+      }
     }
     case 'stats': return <StatsView />
     case 'explorer': return <ExplorerView />

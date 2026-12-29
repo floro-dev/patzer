@@ -3,12 +3,12 @@ import { useSyncExternalStore } from 'react'
 export type Route =
   | { view: 'games' } | { view: 'import' } | { view: 'pgn' } | { view: 'settings' }
   | { view: 'overview'; id: string } | { view: 'walk'; id: string; ply: number }
-  | { view: 'training' } | { view: 'opening' | 'setup' | 'replies'; id: string }
+  | { view: 'training' } | { view: 'opening' | 'setup' | 'positions'; id: string } | { view: 'replies'; id: string; from?: string }
   | { view: 'stats' } | { view: 'explorer' } | { view: 'practice'; gameId?: string }
 
 /** Hash-Routen, weil statische Hoster wie GitHub Pages keine Umleitungen kennen. */
 export function parseRoute(hash: string): Route {
-  const [view, a, b] = hash.replace(/^#\/?/, '').split('/')
+  const [view, a, b, c] = hash.replace(/^#\/?/, '').split('/')
   const arg = a ? decodeURIComponent(a) : undefined
   switch (view) {
     case 'partie': return !arg ? { view: 'games' } : b === undefined ? { view: 'overview', id: arg } : { view: 'walk', id: arg, ply: Number(b) || 0 }
@@ -16,7 +16,8 @@ export function parseRoute(hash: string): Route {
     case 'pgn': return { view: 'pgn' }
     case 'eroeffnungen':
       if (!arg) return { view: 'training' }
-      return { view: b === 'aufbau' ? 'setup' : b === 'antworten' ? 'replies' : 'opening', id: arg }
+      if (b === 'antworten') return { view: 'replies', id: arg, from: c ? decodeURIComponent(c) : undefined }
+      return { view: b === 'aufbau' ? 'setup' : b === 'stellungen' ? 'positions' : 'opening', id: arg }
     case 'statistik': return arg === 'brett' ? { view: 'explorer' } : { view: 'stats' }
     case 'ueben': return { view: 'practice', gameId: arg }
     case 'einstellungen': return { view: 'settings' }
@@ -28,7 +29,9 @@ export const href = {
   games: '#/', import: '#/import', pgn: '#/pgn', training: '#/eroeffnungen', stats: '#/statistik', explorer: '#/statistik/brett', settings: '#/einstellungen',
   opening: (id: string) => `#/eroeffnungen/${id}`,
   setup: (id: string) => `#/eroeffnungen/${id}/aufbau`,
-  replies: (id: string) => `#/eroeffnungen/${id}/antworten`,
+  /** `from`: Kennung einer Stellung, bei der die Übung einsteigen soll */
+  replies: (id: string, from?: string) => `#/eroeffnungen/${id}/antworten${from ? `/${encodeURIComponent(from)}` : ''}`,
+  positions: (id: string) => `#/eroeffnungen/${id}/stellungen`,
   overview: (id: string) => `#/partie/${encodeURIComponent(id)}`,
   walk: (id: string, ply: number) => `#/partie/${encodeURIComponent(id)}/${ply}`,
   practice: (gameId?: string) => `#/ueben${gameId ? `/${encodeURIComponent(gameId)}` : ''}`,

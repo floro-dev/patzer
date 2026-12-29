@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { inCheck, parseBoard, see, sq } from '../src/chess/board'
 import { other } from '../src/chess/types'
 import { OPENINGS, openingById } from '../src/training/openings'
-import { buildTree, knownCount, nextLine, review, setupPositions, type Boxes, type RawNode } from '../src/training/tree'
+import { parseRoute, href } from '../src/router'
+import { buildTree, knownCount, lineThrough, nextLine, practiced, review, setupPositions, type Boxes, type RawNode } from '../src/training/tree'
 
 describe.each(OPENINGS.map((o) => [o.name, o] as const))('Aufbau %s', (_, def) => {
   it('besteht aus legalen Zügen, ohne Material einzustellen', () => {
@@ -61,6 +62,24 @@ describe('Übungslinien', () => {
     const boxes = Object.fromEntries(tree.nodes.map((n) => [n.key, 2]))
     expect(names(nextLine(tree, boxes, () => 0.99))).toEqual(['d4', 'dxe5'])
     expect(names(nextLine(tree, boxes, () => 0))).toEqual(['d4', 'c4', 'Nc3'])
+  })
+  it('führt gezielt zu einer schon geübten Stellung und von dort weiter', () => {
+    const [d4, c4] = tree.nodes
+    const nc3 = tree.nodes.find((n) => n.san === 'Nc3')!
+    const boxes: Boxes = { [d4.key]: 2, [c4.key]: 1, [nc3.key]: 1 }
+    expect(names(lineThrough(c4, boxes))).toEqual(['d4', 'c4', 'e4']) // e4 ist dahinter noch offen
+    expect(names(lineThrough(nc3, boxes))).toEqual(['d4', 'c4', 'Nc3'])
+  })
+  it('listet Geübtes, Wackeliges zuerst, und lässt Neues weg', () => {
+    const [d4, c4] = tree.nodes
+    expect(practiced(tree, {})).toEqual([])
+    expect(names(practiced(tree, { [d4.key]: 2, [c4.key]: 0 }))).toEqual(['c4', 'd4'])
+  })
+  it('Adresse einer Stellung übersteht Sonderzeichen im Zug', () => {
+    const key = 'abc123:Qxf7+'
+    expect(parseRoute(href.replies('london', key))).toEqual({ view: 'replies', id: 'london', from: key })
+    expect(parseRoute(href.positions('london'))).toEqual({ view: 'positions', id: 'london' })
+    expect(parseRoute(href.replies('london'))).toEqual({ view: 'replies', id: 'london', from: undefined })
   })
   it('Lernstand steigt bis 2 und fällt nach einem Fehler auf 0', () => {
     const n = tree.root

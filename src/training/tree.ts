@@ -62,6 +62,24 @@ export type Boxes = Record<string, number>
 export const knows = (boxes: Boxes, node: TrainingNode) => (boxes[node.key] ?? 0) >= 1
 export const knownCount = (tree: TrainingTree, boxes: Boxes) => tree.nodes.filter((n) => knows(boxes, n)).length
 
+/** Linie vom Anfang über `node`, danach über die häufigsten offenen Antworten bis zum Ende. */
+export function lineThrough(node: TrainingNode, boxes: Boxes): TrainingNode[] {
+  const line: TrainingNode[] = []
+  for (let n: TrainingNode | null = node; n; n = n.parent) line.unshift(n)
+  const hasOpen = (n: TrainingNode): boolean => !knows(boxes, n) || n.children.some(hasOpen)
+  for (let n = node; n.children.length;) {
+    n = n.children.find(hasOpen) ?? n.children[0]
+    line.push(n)
+  }
+  return line
+}
+
+/** Alles, was schon einmal dran war: Wackeliges zuerst, sonst das Häufigste. */
+export function practiced(tree: TrainingTree, boxes: Boxes): TrainingNode[] {
+  const seen = tree.nodes.filter((n) => boxes[n.key] !== undefined)
+  return [...seen.filter((n) => !knows(boxes, n)), ...seen.filter((n) => knows(boxes, n))]
+}
+
 /**
  * Nächste Übungslinie: Zuerst kommt, was schon gezeigt wurde, aber noch nicht sitzt, dann Neues, jeweils das Häufigste
  * zuerst. Von dort geht es über die häufigsten offenen Antworten weiter bis ans Ende der Linie.
@@ -69,17 +87,8 @@ export const knownCount = (tree: TrainingTree, boxes: Boxes) => tree.nodes.filte
 export function nextLine(tree: TrainingTree, boxes: Boxes, random: () => number = Math.random): TrainingNode[] {
   const open = tree.nodes.filter((n) => !knows(boxes, n))
   const target = open.find((n) => boxes[n.key] === 0) ?? open[0]
+  if (target) return lineThrough(target, boxes)
   const line: TrainingNode[] = []
-  if (target) {
-    for (let n: TrainingNode | null = target; n; n = n.parent) line.unshift(n)
-    const hasOpen = (n: TrainingNode): boolean => !knows(boxes, n) || n.children.some(hasOpen)
-    for (let n = target; n.children.length;) {
-      const next: TrainingNode = n.children.find(hasOpen) ?? n.children[0]
-      line.push(next)
-      n = next
-    }
-    return line
-  }
   // Alles gelernt: zufällige Wiederholung, so verteilt wie im echten Leben.
   for (let n: TrainingNode | undefined = tree.root; n;) {
     line.push(n)

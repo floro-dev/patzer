@@ -15,20 +15,28 @@ import { go, href } from '../router'
 import type { Mood } from '../trainer/Figure'
 import { Quip, Speech } from '../trainer/Trainer'
 import type { OpeningDef } from '../training/openings'
-import { nextLine, setupPositions, type TrainingNode, type TrainingTree } from '../training/tree'
+import { lineThrough, nextLine, setupPositions, type TrainingNode, type TrainingTree } from '../training/tree'
 
 const GOOD = 'var(--c-best)'
 const RIGHT = 'var(--c-brilliant)'
 const WRONG = 'var(--c-blunder)'
 
 /** Gemeinsames Gerüst: Kopf mit Fortschritt, Brett, Erklärung, Knöpfe. */
-function Lesson({ def, done, total, mood, board, children, actions }: { def: OpeningDef; done: number; total: number; mood: Mood; board: ReactNode; children: ReactNode; actions: ReactNode }) {
+function Lesson({ def, done, total, mood, listHref, onBack, board, children, actions }: {
+  def: OpeningDef; done: number; total: number; mood: Mood
+  /** Macht den Zähler zum Link auf alle geübten Stellungen */
+  listHref?: string
+  /** Zurück zur vorigen Stellung; `null` = gerade nicht möglich, weggelassen = kein Knopf */
+  onBack?: (() => void) | null
+  board: ReactNode; children: ReactNode; actions: ReactNode }) {
   return (
     <main className="mx-auto grid h-dvh max-w-[600px] grid-rows-[auto_auto_minmax(0,1fr)_auto] pt-[env(safe-area-inset-top)]">
       <header className="px-4 pb-3">
         <div className="flex min-h-14 items-center justify-between">
           <a href={href.opening(def.id)} className="-ml-2 inline-flex min-h-12 items-center gap-1 rounded-m pr-3 font-medium text-muted no-underline transition-colors duration-100 hover:text-text"><Icon name="back" />{def.name}</a>
-          <span className="font-mono text-muted">{done}/{total}</span>
+          {listHref
+            ? <a href={listHref} aria-label={`${done} von ${total}, geübte Stellungen ansehen`} className="-mr-2 inline-flex min-h-12 items-center gap-1 rounded-m px-2 font-mono text-muted no-underline transition-colors duration-100 hover:text-text">{done}/{total}<Icon name="down" size={20} /></a>
+            : <span className="font-mono text-muted">{done}/{total}</span>}
         </div>
         <div className="h-1 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
           <div className="h-full origin-left bg-text transition-transform duration-200" style={{ transform: `scaleX(${total ? done / total : 0})` }} />
@@ -36,7 +44,10 @@ function Lesson({ def, done, total, mood, board, children, actions }: { def: Ope
       </header>
       <div className="mx-auto grid w-full max-w-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-316px)] min-w-[min(100%,296px)] justify-items-center">{board}</div>
       <section aria-live="polite" className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-3"><Speech mood={mood} play={def.id}>{children}</Speech></section>
-      <div className="grid auto-cols-fr grid-flow-col gap-3 border-t border-line px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">{actions}</div>
+      <div className="flex gap-3 border-t border-line px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+        {onBack !== undefined && <Button aria-label="Vorige Stellung" className="min-h-13 w-14 shrink-0 px-0" disabled={!onBack} onClick={() => onBack?.()}><Icon name="back" /></Button>}
+        <div className="grid flex-1 auto-cols-fr grid-flow-col gap-3">{actions}</div>
+      </div>
     </main>
   )
 }
@@ -124,10 +135,10 @@ export function SetupLesson({ def }: { def: OpeningDef }) {
 
 // ---------- Schritt 2: Antworten auf echte Gegnerzüge ----------
 
-export function RepliesLesson({ def }: { def: OpeningDef }) {
+export function RepliesLesson({ def, from }: { def: OpeningDef; from?: string }) {
   const tree = useTree(def)
   if (!tree) return <main className="grid min-h-dvh place-items-center text-muted" aria-busy><span className="spinner" role="status" aria-label="Lädt" /></main>
-  return <Replies def={def} tree={tree} />
+  return <Replies def={def} tree={tree} target={tree.nodes.find((n) => n.key === from)} />
 }
 
 type Phase =
@@ -138,9 +149,11 @@ type Phase =
   | { step: 'other'; uci: string; san: string; good: boolean; reply: string | null }
   | { step: 'right'; explain: boolean }
 
-function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
+function Replies({ def, tree, target }: { def: OpeningDef; tree: TrainingTree; target?: TrainingNode }) {
   const { boxes } = progress.use()
-  const [line, setLine] = useState<TrainingNode[]>(() => nextLine(tree, progress.get().boxes))
+  const [line, setLine] = useState<TrainingNode[]>(() => (target ? lineThrough(target, progress.get().boxes) : nextLine(tree, progress.get().boxes)))
+  /** Bis zu dieser Stelle spielt die App die Züge selbst vor, wenn eine Stellung gezielt gewählt wurde. */
+  const [skipTo, setSkipTo] = useState(target ? line.indexOf(target) : -1)
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>({ step: 'opponent' })
   const [name, setName] = useState('')
@@ -162,10 +175,21 @@ function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
     clean.current = true
     const box = progress.get().boxes[node.key]
     // Neues wird erst gezeigt. Was fest sitzt, läuft auf dem Weg zu Neuem von allein ab.
-    const mode = box === undefined ? 'show' : box >= 2 && line.slice(index).some((n) => (progress.get().boxes[n.key] ?? 0) < 1) ? 'auto' : 'quiz'
+    const mode = index < skipTo ? 'auto' : box === undefined ? 'show' : index !== skipTo && box >= 2 && line.slice(index).some((n) => (progress.get().boxes[n.key] ?? 0) < 1) ? 'auto' : 'quiz'
     if (mode === 'show') setFresh(true)
     setPhase({ step: 'ask', mode })
-  }, [node, line, index])
+  }, [node, line, index, skipTo])
+  /** Zählt Versuche, damit eine späte Antwort von Stockfish nicht in der falschen Stellung landet. */
+  const attempt = useRef(0)
+  /** Vorige Stellung noch einmal spielen */
+  const goBack = () => {
+    attempt.current++
+    clean.current = true
+    setSkipTo(-1)
+    setIndex(index - 1)
+    setPhase({ step: 'ask', mode: 'quiz' })
+  }
+  const nav = { listHref: href.positions(def.id), onBack: index > 0 ? goBack : null }
 
   // Ablauf: Gegnerzug zeigen, fragen, bei bekannten Zügen selbst weiterspielen
   useEffect(() => {
@@ -212,7 +236,9 @@ function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
     const move = tryMove(chess, uci)
     if (!move) return
     setPhase({ step: 'checking', uci })
+    const id = ++attempt.current
     const [mine, theirs] = await Promise.all([evaluateNow(after, 14, 1500), evaluateNow(chess.fen(), 14, 1500)]).catch(() => [null, null])
+    if (id !== attempt.current) return
     const good = !!mine && !!theirs && judge(winLoss(mine, theirs, def.color)) === 'solved'
     if (!good) clean.current = false
     setPhase({ step: 'other', uci, san: move.san, good, reply: good || !theirs?.lines[0] ? null : (describeLine(chess.fen(), theirs.lines[0], def.color)?.text ?? null) })
@@ -221,9 +247,9 @@ function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
   const known = tree.nodes.filter((n) => (boxes[n.key] ?? 0) >= 1).length
   if (finished)
     return (
-      <Lesson def={def} done={known} total={tree.nodes.length} mood={fresh ? 'excellent' : 'brilliant'} board={<Board fen={after} orientation={def.color} lastMove={node.uci} />}
-        actions={<><Button className="min-h-13" onClick={() => go(href.opening(def.id))}>Fertig</Button>
-          <Button variant="primary" onClick={() => { setLine(nextLine(tree, progress.get().boxes)); setIndex(0); setFresh(false); setPhase({ step: 'opponent' }) }}>{fresh ? 'Jetzt auswendig' : 'Nächste Linie'}</Button></>}>
+      <Lesson def={def} done={known} total={tree.nodes.length} mood={fresh ? 'excellent' : 'brilliant'} {...nav} board={<Board fen={after} orientation={def.color} lastMove={node.uci} />}
+        actions={<><Button className="min-h-13 px-2" onClick={() => go(target ? href.positions(def.id) : href.opening(def.id))}>{target ? 'Zur Auswahl' : 'Fertig'}</Button>
+          <Button variant="primary" className="px-2" onClick={() => { setSkipTo(-1); setLine(nextLine(tree, progress.get().boxes)); setIndex(0); setFresh(false); setPhase({ step: 'opponent' }) }}>{fresh ? 'Jetzt auswendig' : 'Nächste Linie'}</Button></>}>
         <h2 className="mb-2 text-title">{fresh ? 'So läuft diese Linie' : 'Linie geschafft'}</h2>
         <p>{fresh ? 'Jetzt noch einmal ohne Pfeile, dann sitzt sie.' : known === tree.nodes.length ? 'Du kennst jetzt alle Stellungen dieser Eröffnung. Ab hier wird gemischt wiederholt.' : `${known} von ${tree.nodes.length} Stellungen sitzen. Als Nächstes kommt die häufigste Stellung, die noch fehlt.`}</p>
       </Lesson>
@@ -251,7 +277,7 @@ function Replies({ def, tree }: { def: OpeningDef; tree: TrainingTree }) {
     </p>
   )
   return (
-    <Lesson def={def} done={known} total={tree.nodes.length} board={board}
+    <Lesson def={def} done={known} total={tree.nodes.length} {...nav} board={board}
       mood={phase.step === 'checking' ? 'book' : phase.step === 'other' ? (phase.good ? 'good' : 'inaccuracy') : phase.step === 'right' && phase.explain ? (node.opponent?.mistake ? 'great' : 'best') : 'good'}
       actions={phase.step === 'right' && phase.explain
         ? <Button variant="primary" onClick={() => { setPhase({ step: 'opponent' }); setIndex(index + 1) }}>Weiter</Button>
