@@ -13,7 +13,7 @@ export const PERSONAS: Record<Animal, Persona> = {
   lola: {
     name: 'Lola', character: 'frech und laut',
     says: {
-      brilliant: 'Das erzähl ich dem ganzen Park!', great: 'Ha! Damit hat keiner gerechnet!', best: 'Perfekt! Dafür gibt es zwei Leckerli.',
+      brilliant: 'Das erzähl ich dem ganzen Park!', great: 'Ha! Damit hat keiner gerechnet!', best: 'Perfekt! Besser kann man das nicht spielen.',
       excellent: 'Stark! Genau so weiter!', good: 'Kann man so machen.', book: 'Hab ich gelesen. Bis Seite drei.',
       inaccuracy: 'Einspruch! Das geht besser.', mistake: 'Hey! Das war so nicht abgesprochen.', miss: 'Halt! Der Knochen war für uns!', blunder: 'Nein, nein, nein! Ich guck nicht!',
     },
@@ -26,7 +26,7 @@ export const PERSONAS: Record<Animal, Persona> = {
   nico: {
     name: 'Nico', character: 'herzlich und treu',
     says: {
-      brilliant: 'Wow! Ich bin so stolz auf dich!', great: 'Genau so! Das war richtig stark.', best: 'Besser geht es nicht!',
+      brilliant: 'Wow! Was für ein Zug!', great: 'Genau so! Das war richtig stark.', best: 'Besser geht es nicht!',
       excellent: 'Sehr schön gespielt!', good: 'Guter Zug. Weiter so.', book: 'Das steht so in meinem Buch.',
       inaccuracy: 'Hm? Da war doch noch was Besseres.', mistake: 'Oje. Nicht schlimm, das üben wir.', miss: 'Da flog gerade ein Knochen vorbei!', blunder: 'Ich kann nicht hinsehen!',
     },
