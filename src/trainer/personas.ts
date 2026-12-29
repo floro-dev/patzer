@@ -13,21 +13,21 @@ export const PERSONAS: Record<Animal, Persona> = {
   lola: {
     name: 'Lola', character: 'frech und laut',
     says: {
-      brilliant: 'Das erzähl ich dem ganzen Park!', great: 'Zwinker. Damit hat keiner gerechnet!', best: 'Perfekt! Dafür gibt es zwei Leckerli.',
-      excellent: 'Stark! Weiter so, weiter so!', good: 'Kann man so machen.', book: 'Hab ich gelesen. Bis Seite drei.',
+      brilliant: 'Das erzähl ich dem ganzen Park!', great: 'Ha! Damit hat keiner gerechnet!', best: 'Perfekt! Dafür gibt es zwei Leckerli.',
+      excellent: 'Stark! Genau so weiter!', good: 'Kann man so machen.', book: 'Hab ich gelesen. Bis Seite drei.',
       inaccuracy: 'Einspruch! Das geht besser.', mistake: 'Hey! Das war so nicht abgesprochen.', miss: 'Halt! Der Knochen war für uns!', blunder: 'Nein, nein, nein! Ich guck nicht!',
     },
     saysRival: {
       brilliant: 'Angeber.', great: 'Na gut. Der war nicht übel.', best: 'Pff. Hätte ich auch gesehen.',
       excellent: 'Ich knurre mal vorsichtshalber.', good: 'Langweilig. Los, du bist dran!', book: 'Den kenn ich auch.',
-      inaccuracy: 'Ha, da ist eine Lücke!', mistake: 'Fehler! Los, fass!', miss: 'Nicht gesehen! Hihi.', blunder: 'Hahaha! Ich kann nicht mehr!',
+      inaccuracy: 'Ha, da ist eine Lücke!', mistake: 'Fehler! Los, fass!', miss: 'Nicht gesehen! Selbst schuld.', blunder: 'Hahaha! Ich kann nicht mehr!',
     },
   },
   nico: {
     name: 'Nico', character: 'herzlich und treu',
     says: {
-      brilliant: 'Wow! Ich bin so stolz auf dich!', great: 'Genau so! Das war richtig stark.', best: 'Besser geht es nicht. Komm, Knuddeln!',
-      excellent: 'Mmh, lecker gespielt!', good: 'Guter Zug. Ich bleib bei dir.', book: 'Das steht so in meinem Buch.',
+      brilliant: 'Wow! Ich bin so stolz auf dich!', great: 'Genau so! Das war richtig stark.', best: 'Besser geht es nicht!',
+      excellent: 'Sehr schön gespielt!', good: 'Guter Zug. Weiter so.', book: 'Das steht so in meinem Buch.',
       inaccuracy: 'Hm? Da war doch noch was Besseres.', mistake: 'Oje. Nicht schlimm, das üben wir.', miss: 'Da flog gerade ein Knochen vorbei!', blunder: 'Ich kann nicht hinsehen!',
     },
     saysRival: {
@@ -39,7 +39,7 @@ export const PERSONAS: Record<Animal, Persona> = {
   shoki: {
     name: 'Shoki', character: 'trocken und weise',
     says: {
-      brilliant: 'Gut, jetzt bin ich wach.', great: 'Nicht schlecht. Für einen Menschen.', best: 'Schnurr. Genau mein Zug.',
+      brilliant: 'Gut, jetzt bin ich wach.', great: 'Nicht schlecht. Für einen Menschen.', best: 'Genau mein Zug.',
       excellent: 'Der hätte von mir sein können.', good: 'Akzeptabel.', book: 'Theorie. Weck mich, wenn es spannend wird.',
       inaccuracy: 'Soso.', mistake: 'Ich sage nichts. Mein Blick reicht.', miss: 'Da schwamm gerade ein Fisch vorbei.', blunder: 'Sag Bescheid, wenn es vorbei ist.',
     },
