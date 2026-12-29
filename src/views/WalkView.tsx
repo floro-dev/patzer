@@ -158,12 +158,13 @@ function Walk({ meta, game, opening, analysis, checking, progress, ply }: Loaded
       <nav aria-label="Züge" className="border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] lg:border-t-0">
         <div className="grid grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] gap-3 px-4 py-3">
           <Button aria-label="Einen Zug zurück" className="min-h-13 px-0" disabled={ply === 0 && !variation} onClick={() => step(-1)}><Icon name="back" /></Button>
-          {done && !variation
-            ? <Button variant="primary" onClick={() => go(href.overview(meta.id))}>Fertig</Button>
-            : <Button variant="primary" disabled={done} onClick={() => step(1)}>Weiter</Button>}
           {variation
             ? <Button className="min-h-13 px-2" onClick={() => setVariation(null)}>Zur Partie</Button>
             : <Button className="min-h-13 px-2" disabled={nextMistake < 0} onClick={() => show(nextMistake + 1)}>Nächster Fehler</Button>}
+          {/* Der meistbenutzte Knopf liegt rechts, dort ist der Daumen. */}
+          {done && !variation
+            ? <Button variant="primary" onClick={() => go(href.overview(meta.id))}>Fertig</Button>
+            : <Button variant="primary" disabled={done} onClick={() => step(1)}>Weiter</Button>}
         </div>
       </nav>
 
