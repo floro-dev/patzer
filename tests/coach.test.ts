@@ -70,6 +70,23 @@ describe('Coach auf echten Partien', () => {
       expect((await fixed(null, line)).text).toMatch(/^Damit wird es für Weiß noch schwieriger/)
     })
   })
+  describe('Schachmatt', () => {
+    const QF7 = '1. e4 e5 2. Nf3 d6 3. Bc4 f5 4. d3 fxe4 5. dxe4 Ne7 6. Nc3 Bg4 7. h3 Bxf3 8. Qxf3 c6 9. Be6 d5 10. Qf7# 1-0'
+    it('erklärt, warum der König nicht mehr herauskommt', async () => {
+      const mine = await comment(QF7, 18, 'w')
+      expect(mine.headline).toBe('⟦Qf7#⟧ ist Schachmatt')
+      expect(mine.text).toBe('Der gegnerische König steht im Schach und hat kein Fluchtfeld mehr. Dein Läufer auf e6 deckt die Dame, deshalb kann der König sie nicht schlagen.')
+      const theirs = await comment(QF7, 18, 'b')
+      expect(theirs.text).toBe('Dein König steht im Schach und hat kein Fluchtfeld mehr. Der gegnerische Läufer auf e6 deckt die Dame, deshalb kann der König sie nicht schlagen.')
+    })
+    it('nennt das Muster, wenn es eins gibt', async () => {
+      const smothered = await comment('1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Qe2 Ngf6 6. Nd6# 1-0', 10, 'w')
+      expect(smothered.headline).toBe('⟦Nd6#⟧ ist Schachmatt')
+      expect(smothered.text).toMatch(/^Der gegnerische König steht im Schach/)
+      const fool = await comment('1. f3 e5 2. g4 Qh4# 0-1', 3, 'w')
+      expect(fool.text).toBe('Dein König steht im Schach und hat kein Fluchtfeld mehr.')
+    })
+  })
   it('erlaubtes Matt wird benannt', async () => {
     const c = await comment('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0', 5, 'b')
     expect(c.cls).toBe('blunder')

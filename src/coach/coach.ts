@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { fileOf, isEndgame, material, rankOf, squareName, VALUE } from '../chess/board'
+import { attackersOf, attacksFrom, fileOf, isEndgame, kingSquare, material, rankOf, squareName, VALUE } from '../chess/board'
 import { mateFor, winChance } from '../chess/evaluation'
 import { analyzeMove, tryMove, type MaterialSwing, type MatePattern, type MoveFacts } from '../chess/motifs'
 import type { OpeningInfo } from '../chess/openings'
@@ -283,6 +283,24 @@ function standing(score: Score, v: Voice): string {
 }
 const strength = (size: number) => (size < 120 ? 'etwas besser' : size < 300 ? 'klar besser' : 'auf Gewinn')
 
+/** Warum kommt der König nicht mehr heraus? */
+function mateReasons(f: MoveFacts, v: Voice): string[] {
+  const loser = other(f.color)
+  const king = kingSquare(f.boardAfter, loser)
+  const start = `${capitalize(v.piece('k', loser, 'nom'))} steht im Schach`
+  if (f.mate === 'smothered') return [`${start}, und die eigenen Figuren versperren ihm jedes Feld: ein ersticktes Matt`]
+  const reasons = [f.mate === 'backRank' ? `${start}, und die eigenen Figuren versperren ihm den Weg nach vorn: ein klassisches Grundreihenmatt` : `${start} und hat kein Fluchtfeld mehr`]
+  // Steht die Figur direkt neben dem König, ist die Frage: Warum schlägt er sie nicht?
+  const beside = attackersOf(f.boardAfter, king, f.color).find((s) => attacksFrom(f.boardAfter, king).includes(s))
+  if (beside === undefined) return reasons
+  const guard = attackersOf(f.boardAfter, beside, f.color).sort((a, b) => VALUE[f.boardAfter[a]!.type] - VALUE[f.boardAfter[b]!.type])[0]
+  const type = f.boardAfter[beside]!.type
+  if (guard !== undefined)
+    reasons.push(`${capitalize(v.piece(f.boardAfter[guard]!.type, f.color, 'nom', guard))} deckt ${NAME[type]}, deshalb kann der König ${accusative(type)} nicht schlagen`)
+  return reasons
+}
+const NAME: Record<PieceType, string> = { p: 'den Bauern', n: 'den Springer', b: 'den Läufer', r: 'den Turm', q: 'die Dame', k: 'den König' }
+
 /** Erklärt den Halbzug `ply` der Partie. */
 export function explainMove(input: CoachInput): Comment {
   const { ply, game, analysis, opening, me } = input
@@ -303,6 +321,8 @@ export function explainMove(input: CoachInput): Comment {
   }
   const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).map((p) => sentence(p as string)).join(' ')
 
+  if (facts.mate) return { headline: `${mv(move.san)} ist Schachmatt`, text: join(...mateReasons(facts, v)), tags: [PATTERN[facts.mate]] }
+
   if (cls === 'book') {
     tags.add('Eröffnung')
     const name = opening.trail[ply + 1]
@@ -321,7 +341,7 @@ export function explainMove(input: CoachInput): Comment {
 
   const bad = cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder' || cls === 'miss'
   const forced = new Chess(fen).moves().length === 1
-  if (forced && !facts.mate)
+  if (forced)
     return { headline, text: join('Der einzige legale Zug', standing(after, v)), tags: [] }
 
   if (!bad) {
@@ -333,7 +353,6 @@ export function explainMove(input: CoachInput): Comment {
     const reasons = tactics[0]?.complete ? tactics.slice(0, 1) : [...tactics, ...quiet].filter((r) => !r.complete).slice(0, 2)
     const main = reasons.length ? `${mv(move.san)} ${list(reasons.map((r) => say(r)!))}` : null
     const gain = facts.material.net >= 1 && !facts.captured ? materialPhrase(facts.material) : null
-    if (facts.mate) return { headline, text: join(main), tags: [...tags] }
 
     if (cls === 'brilliant') {
       tags.add('Opfer')

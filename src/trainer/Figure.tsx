@@ -3,8 +3,10 @@ import type { MoveClass } from '../chess/types'
 import './figure.css'
 
 export type Animal = 'lola' | 'nico' | 'shoki'
-/** Jede Zugkategorie hat ihre eigene Reaktion. */
-export type Mood = MoveClass
+/** Jede Zugkategorie hat ihre eigene Reaktion, dazu kommt das Schachmatt. */
+export type Mood = MoveClass | 'mate'
+/** Gesicht: `mate` feiert den Sieg, `mated` leidet mit. */
+export type Face = Mood | 'mated'
 
 type EyeKind = 'open' | 'happy' | 'wink' | 'stars' | 'wide' | 'sad' | 'follow' | 'read' | 'doubt'
 type MouthKind = 'smile' | 'laugh' | 'grin' | 'flat' | 'sad' | 'gasp' | 'lick'
@@ -15,11 +17,14 @@ interface Look {
   brows: number
   /** Ohren in Grad nach außen */
   ears: number
-  fx?: 'sparkles' | 'sparkle' | 'hearts' | 'question' | 'sweat' | 'flyby' | 'shock' | 'book'
+  fx?: 'sparkles' | 'sparkle' | 'hearts' | 'question' | 'sweat' | 'flyby' | 'shock' | 'book' | 'confetti' | 'cloud'
+  crown?: true
   paws?: 'cover' | 'cheer'
 }
 
-const LOOKS: Record<Mood, Look> = {
+const LOOKS: Record<Face, Look> = {
+  mate: { eyes: 'happy', mouth: 'laugh', brows: -4, ears: 4, fx: 'confetti', paws: 'cheer', crown: true },
+  mated: { eyes: 'sad', mouth: 'sad', brows: 20, ears: 24, fx: 'cloud' },
   brilliant: { eyes: 'stars', mouth: 'laugh', brows: -6, ears: -6, fx: 'sparkles', paws: 'cheer' },
   great: { eyes: 'wink', mouth: 'grin', brows: -8, ears: -3, fx: 'sparkle' },
   best: { eyes: 'happy', mouth: 'laugh', brows: 0, ears: 0, fx: 'hearts' },
@@ -32,13 +37,15 @@ const LOOKS: Record<Mood, Look> = {
   blunder: { eyes: 'wide', mouth: 'gasp', brows: 12, ears: 20, fx: 'shock', paws: 'cover' },
 }
 /** Eigenheiten der drei, abgeschaut von ihren Fotos */
-const OWN: Partial<Record<Animal, Partial<Record<Mood, Partial<Look>>>>> = {
+const OWN: Partial<Record<Animal, Partial<Record<Face, Partial<Look>>>>> = {
   nico: { excellent: { mouth: 'lick' }, great: { eyes: 'happy', mouth: 'grin' } },
-  shoki: { great: { eyes: 'open', mouth: 'grin' }, inaccuracy: { eyes: 'doubt', mouth: 'flat', brows: -14 }, best: { mouth: 'grin' } },
+  shoki: { great: { eyes: 'open', mouth: 'grin' }, inaccuracy: { eyes: 'doubt', mouth: 'flat', brows: -14 }, best: { mouth: 'grin' }, mated: { mouth: 'flat' } },
 }
-const lookOf = (animal: Animal, mood: Mood): Look => ({ ...LOOKS[mood], ...OWN[animal]?.[mood] })
+const lookOf = (animal: Animal, mood: Face): Look => ({ ...LOOKS[mood], ...OWN[animal]?.[mood] })
 
-interface Face {
+interface Anatomy {
+  /** Höhe, auf der die Krone sitzt */
+  crown: number
   eye: { dx: number; y: number; r: number }
   brow: { dx: number; y: number; color: string; width: number }
   nose: number
@@ -48,10 +55,10 @@ interface Face {
 /** Nico hatte nur sein rechtes Vorderbein, das linke wurde amputiert. Vom Betrachter aus fehlt also das rechte. */
 const LEGS: Record<Animal, (-1 | 1)[]> = { lola: [-1, 1], nico: [-1], shoki: [-1, 1] }
 
-const FACE: Record<Animal, Face> = {
-  lola: { eye: { dx: 37, y: 98, r: 12.5 }, brow: { dx: 36, y: 76, color: '#6f4020', width: 6 }, nose: 121, mouth: { y: 143, w: 26, line: '#120d0b' } },
-  nico: { eye: { dx: 28, y: 104, r: 11 }, brow: { dx: 29, y: 83, color: '#f3d3a4', width: 9 }, nose: 124, mouth: { y: 143, w: 17, line: '#5b2f1b' } },
-  shoki: { eye: { dx: 35, y: 106, r: 18 }, brow: { dx: 33, y: 78, color: '#57524f', width: 5 }, nose: 131, mouth: { y: 142, w: 16, line: '#5a4a44' } },
+const FACE: Record<Animal, Anatomy> = {
+  lola: { crown: 56, eye: { dx: 37, y: 98, r: 12.5 }, brow: { dx: 36, y: 76, color: '#6f4020', width: 6 }, nose: 121, mouth: { y: 143, w: 26, line: '#120d0b' } },
+  nico: { crown: 62, eye: { dx: 28, y: 104, r: 11 }, brow: { dx: 29, y: 83, color: '#f3d3a4', width: 9 }, nose: 124, mouth: { y: 143, w: 17, line: '#5b2f1b' } },
+  shoki: { crown: 62, eye: { dx: 35, y: 106, r: 18 }, brow: { dx: 33, y: 78, color: '#57524f', width: 5 }, nose: 131, mouth: { y: 142, w: 16, line: '#5a4a44' } },
 }
 
 const star = (cx: number, cy: number, r: number, inner = 0.42, points = 5) =>
@@ -337,6 +344,23 @@ const ANIMALS = { lola: Lola, nico: Nico, shoki: Shoki }
 const spark = (x: number, y: number, r: number, i: number, color = '#ffd45e') => <path key={i} className="c-spark" d={star(x, y, r, 0.28, 4)} fill={color} style={{ transformOrigin: `${x}px ${y}px`, animationDelay: `${i * 0.17}s` }} />
 const heart = (x: number, y: number, k: number, i: number) => <path key={i} className="c-heart" d="M0 6C-14 -4 -9 -15 0 -8C9 -15 14 -4 0 6Z" transform={`translate(${x} ${y}) scale(${k})`} fill="#ef7f86" style={{ animationDelay: `${i * 0.45}s` }} />
 
+const CONFETTI = ['#f0c04e', '#3fa79c', '#e8695c', '#5b93d6', '#eef1ef']
+const confetti = [[22, 60], [44, 18], [70, 96], [92, -6], [146, 4], [170, 84], [196, 22], [220, 66], [30, 150], [212, 140], [8, 104], [232, 112]] as const
+const drops = [[78, 66], [100, 96], [122, 58], [144, 88], [164, 70]] as const
+
+function Crown({ y }: { y: number }) {
+  return (
+    <g transform={`translate(120 ${y})`}>
+      <g className="c-crown">
+        <path d="M-33 0L-41 -33L-19 -17L0 -42L19 -17L41 -33L33 0Q0 8 -33 0Z" fill="#f0c04e" stroke="#9a6a17" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M-34 -9Q0 -1 34 -9" fill="none" stroke="#9a6a17" strokeWidth="3" />
+        <circle cx="0" cy="-14" r="5" fill="#cf3345" /><circle cx="-20" cy="-15" r="3.6" fill="#0c857b" /><circle cx="20" cy="-15" r="3.6" fill="#0c857b" />
+        <circle cx="-41" cy="-34" r="4.5" fill="#f7d987" /><circle cx="0" cy="-43" r="4.5" fill="#f7d987" /><circle cx="41" cy="-34" r="4.5" fill="#f7d987" />
+      </g>
+    </g>
+  )
+}
+
 function Effects({ animal, fx }: { animal: Animal; fx: Look['fx'] }): ReactNode {
   switch (fx) {
     case 'sparkles': return <>{[[30, 40, 15], [208, 34, 18], [18, 120, 10], [224, 112, 12], [120, 16, 11]].map(([x, y, r], i) => spark(x, y, r, i))}</>
@@ -344,6 +368,16 @@ function Effects({ animal, fx }: { animal: Animal; fx: Look['fx'] }): ReactNode 
     case 'hearts': return <>{heart(28, 60, 1.1, 0)}{heart(212, 48, 1.4, 1)}{heart(222, 88, 0.9, 2)}</>
     case 'question': return <text className="c-question" x="204" y="66" fontSize="54" fontWeight="800" fill="#f0cf3c" fontFamily="'Atkinson Hyperlegible Next', sans-serif" textAnchor="middle" style={{ transformOrigin: '204px 60px' }}>?</text>
     case 'sweat': return <path className="c-sweat" d="M196 62C188 76 186 82 186 87A10 10 0 0 0 206 87C206 82 204 76 196 62Z" fill="#8fd0ee" />
+    case 'confetti': return <>{confetti.map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}><rect className="c-confetti" x="-5" y="-3.5" width="10" height="7" rx="1.5" fill={CONFETTI[i % CONFETTI.length]} style={{ animationDelay: `${(i * 0.37) % 1.8}s` }} /></g>)}</>
+    case 'cloud': return (
+      <>
+        {drops.map(([x, y], i) => <path key={i} className="c-drop" d={`M${x} ${y - 9}C${x - 4} ${y - 2} ${x - 5} ${y} ${x - 5} ${y + 3}A5 5 0 0 0 ${x + 5} ${y + 3}C${x + 5} ${y} ${x + 4} ${y - 2} ${x} ${y - 9}Z`} fill="#8fd0ee" style={{ animationDelay: `${(i * 0.43) % 1.2}s` }} />)}
+        <g className="c-cloud">
+          <path d="M72 44C54 44 46 32 52 21C56 12 68 9 76 13C80 -3 104 -10 118 2C128 -9 152 -6 157 9C172 5 188 14 187 28C186 39 178 44 168 44Z" fill="#93a2a9" stroke="#6b7a82" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M66 25C68 18 76 17 82 21M98 8C104 2 114 4 118 11" fill="none" stroke="#c3ced2" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      </>
+    )
     case 'shock': return <g className="c-shock" stroke="#ff8b7e" strokeWidth="7" strokeLinecap="round"><path d="M120 8V24M66 14L74 28M174 14L166 28M26 44L40 52M214 44L200 52" /></g>
     case 'flyby': return (
       <g className="c-flyby">
@@ -374,13 +408,14 @@ function Glasses({ animal }: { animal: Animal }) {
   )
 }
 
-const FEELING: Record<Mood, string> = {
+const FEELING: Record<Face, string> = {
+  mate: 'feiert mit Krone und Konfetti', mated: 'sitzt unter einer Regenwolke',
   brilliant: 'jubelt', great: 'zwinkert stolz', best: 'strahlt', excellent: 'freut sich', good: 'nickt zufrieden', book: 'liest im Eröffnungsbuch',
   inaccuracy: 'legt den Kopf schief', mistake: 'macht sich Sorgen', miss: 'schaut der Chance hinterher', blunder: 'hält sich die Augen zu',
 }
 
 /** Animierte Figur. `loops` begrenzt die Reaktion, danach atmet und blinzelt sie nur noch ruhig weiter. */
-export function Figure({ animal, mood, name, loops }: { animal: Animal; mood: Mood; name: string; loops?: number }) {
+export function Figure({ animal, mood, name, loops }: { animal: Animal; mood: Face; name: string; loops?: number }) {
   const look = lookOf(animal, mood)
   const parts = ANIMALS[animal]({ look })
   const legs = (pose: 'hold' | 'cover' | 'cheer') => LEGS[animal].map((s) => <g key={s} className={`c-${pose}-${s < 0 ? 'l' : 'r'}`}>{parts.paws(s)}</g>)
@@ -399,6 +434,7 @@ export function Figure({ animal, mood, name, loops }: { animal: Animal; mood: Mo
           <Mouth animal={animal} kind={look.mouth} />
           {parts.nose}
           {look.mouth === 'lick' && <Mouth animal={animal} kind="lick" />}
+          {look.crown && <Crown y={FACE[animal].crown} />}
         </g>
         {look.fx === 'book' && <><Effects animal={animal} fx="book" />{legs('hold')}</>}
         {look.paws === 'cover' && <g className="c-head">{legs('cover')}</g>}

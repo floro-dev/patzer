@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sq } from '../src/chess/board'
-import { analyzeMove } from '../src/chess/motifs'
+import { analyzeMove, mateKings } from '../src/chess/motifs'
 
 describe('Motive eines Zugs', () => {
   it('Familienschach: Gabel auf König und Turm samt Materialgewinn', () => {
@@ -9,6 +9,13 @@ describe('Motive eines Zugs', () => {
     expect(f.material.net).toBe(5)
     expect(f.material.won).toEqual(['r'])
     expect(f.check).toBe(true)
+  })
+  it('findet beide Könige nur bei Schachmatt', () => {
+    expect(mateKings('rn1qkb1r/pp2nQpp/2p1B3/3pp3/4P3/2N4P/PPP2PP1/R1B1K2R b KQkq - 1 10')).toEqual({ winner: sq('e1'), loser: sq('e8') })
+    expect(mateKings('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3')).toEqual({ winner: sq('e8'), loser: sq('e1') })
+    expect(mateKings('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toBeNull()
+    expect(mateKings('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')).toBeNull() // patt
+    expect(mateKings('4k3/8/8/8/8/8/4R3/4K3 b - - 0 1')).toBeNull() // nur Schach
   })
   it('Grundreihenmatt', () => {
     const f = analyzeMove('6k1/5ppp/8/8/8/8/8/3RK3 w - - 0 1', 'd1d8', [])!

@@ -5,7 +5,7 @@ import { ClassBadge } from '../components/ClassBadge'
 import { MoveText } from '../components/MoveText'
 import { Button, Empty, LinkButton, Notice, Page } from '../components/ui'
 import { winLoss } from '../chess/evaluation'
-import { tryMove } from '../chess/motifs'
+import { mateKings, tryMove } from '../chess/motifs'
 import type { Color, PositionEval, Puzzle } from '../chess/types'
 import { describeLine } from '../coach/coach'
 import { mv } from '../coach/grammar'
@@ -129,6 +129,7 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
   }
   const over = phase.step === 'solved' || phase.step === 'revealed'
   const shown = 'fen' in phase ? phase.fen : puzzle.fen
+  const mated = phase.step === 'solved' && !!mateKings(phase.fen)
 
   const color = { solved: 'var(--c-brilliant)', wrong: 'var(--c-blunder)', close: 'var(--c-inaccuracy)' }[phase.step as 'solved' | 'wrong' | 'close']
   return (
@@ -140,7 +141,7 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
           arrows={phase.step === 'revealed' ? [{ uci: puzzle.best.pv[0], color: 'var(--c-best)' }] : []} />
       </div>
       <section aria-live="polite" className="mt-5">
-        <Speech mood={MOOD[phase.step]} play={puzzle.id}>
+        <Speech mood={mated ? 'mate' : MOOD[phase.step]} play={puzzle.id}>
         {phase.step === 'solve' && (
           <>
             <h2 className="mb-2 text-title">Finde einen besseren Zug für {puzzle.color === 'w' ? 'Weiß' : 'Schwarz'}</h2>
@@ -148,7 +149,7 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
           </>
         )}
         {phase.step === 'checking' && <p className="flex items-center gap-3 text-title font-bold"><span className="spinner" aria-hidden />Dein Zug wird geprüft</p>}
-        {phase.step === 'solved' && <><h2 className="mb-2 text-title">{clean.current ? 'Richtig!' : 'Richtig, wenn auch mit Umweg'}</h2><Quip mood={clean.current ? 'best' : 'good'} /><p><MoveText text={phase.text} /></p></>}
+        {phase.step === 'solved' && <><h2 className="mb-2 text-title">{clean.current ? 'Richtig!' : 'Richtig, wenn auch mit Umweg'}</h2><Quip mood={mated ? 'mate' : clean.current ? 'best' : 'good'} /><p><MoveText text={phase.text} /></p></>}
         {(phase.step === 'wrong' || phase.step === 'close') && (
           <>
             <h2 className="mb-2 text-title"><MoveText text={mv(phase.san)} /> {phase.step === 'close' ? 'ist brauchbar, aber es geht besser' : 'ist nicht der richtige Zug'}</h2>

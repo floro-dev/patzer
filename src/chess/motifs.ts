@@ -66,6 +66,14 @@ export function tryMove(chess: Chess, uci: string): Move | null {
   }
 }
 
+/** Felder beider Könige bei Schachmatt, sonst null. */
+export function mateKings(fen: string): { winner: number; loser: number } | null {
+  const board = parseBoard(fen)
+  const loser = fen.split(' ')[1] as Color
+  if (!inCheck(board, loser) || !new Chess(fen).isCheckmate()) return null
+  return { winner: kingSquare(board, other(loser)), loser: kingSquare(board, loser) }
+}
+
 /** Erkennt das Muster einer Mattstellung (Seite am Zug ist matt). */
 export function matePattern(fen: string): MatePattern {
   const board = parseBoard(fen)

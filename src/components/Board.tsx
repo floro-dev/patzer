@@ -3,7 +3,9 @@ import { Chess } from 'chess.js'
 import { parseBoard, squareName } from '../chess/board'
 import type { Color, MoveClass, PieceType } from '../chess/types'
 import { settings } from '../data/settings'
+import { mateKings } from '../chess/motifs'
 import { ClassBadge } from './ClassBadge'
+import { MateBadge, variant } from './MateBadge'
 
 /** Gleiche Fläche, eine Farbe: Die Markierung wird ins Feld gemischt statt als eigene Ebene darübergelegt. */
 const tint = (color: string, share: number, dark: boolean) => `color-mix(in srgb, ${color} ${share}%, var(--board-${dark ? 'dark' : 'light'}))`
@@ -66,6 +68,8 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
   const tracked = useRef<Tracked[]>([])
   const pieces = useMemo(() => (tracked.current = track(tracked.current, fen)), [fen])
   const legal = useMemo(() => (interactive ? new Chess(fen).moves({ verbose: true }) : []), [fen, interactive])
+
+  const mate = useMemo(() => mateKings(fen), [fen])
 
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ from: string; x: number; y: number; over: string | null; touch: boolean } | null>(null)
@@ -177,7 +181,7 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
         const dragging = drag?.from === name
         const [x, y] = dragging ? [drag.x - 0.5, drag.y - 0.5] : place(p.square)
         return (
-          <div key={p.id} className="board-piece" data-dragging={dragging} data-touch={dragging && drag.touch} style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }}>
+          <div key={p.id} className="board-piece" data-fallen={(variant() === 'c' && mate?.loser === p.square) || undefined} data-dragging={dragging} data-touch={dragging && drag.touch} style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }}>
             <img src={pieceUrl(p.color, p.type)} alt={`${NAMES[p.type]} ${p.color === 'w' ? 'Weiß' : 'Schwarz'} ${name}`} draggable={false} />
           </div>
         )
@@ -199,7 +203,18 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
         </svg>
       )}
 
-      {badge && lastMove && (() => {
+      {/* Bei Schachmatt zählt nur noch, wer gewonnen hat. */}
+      {mate && ([['winner', true], ['loser', false]] as const).map(([side, won]) => {
+        if (!won && variant() === 'c') return null
+        const [x, y] = place(mate[side])
+        return (
+          <div key={side + fen} className="pointer-events-none absolute z-20 leading-none" style={{ left: `${Math.min(93, x * 12.5 + 8.5)}%`, top: `${Math.max(0, y * 12.5 - 2.5)}%` }}>
+            <MateBadge won={won} size="7cqw" label />
+          </div>
+        )
+      })}
+
+      {badge && !mate && lastMove && (() => {
         const [x, y] = place(index(lastMove.slice(2, 4)))
         return (
           <div key={badge + lastMove} className="pointer-events-none absolute z-20 leading-none" style={{ left: `${Math.min(94, x * 12.5 + 9)}%`, top: `${Math.max(0, y * 12.5 - 2.5)}%` }}>

@@ -42,6 +42,13 @@
 @keyframes c-lick { 0%, 30%, 100% { transform: scaleY(0); } 42%, 58% { transform: scaleY(1) translateX(-4px); } 50% { transform: scaleY(1) translateX(5px); } 70% { transform: scaleY(0); } }
 @keyframes c-twitch { 0%, 80%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 92% { rotate: 3deg; } }
 
+/* Schachmatt: Die Krone fällt auf den Kopf, Konfetti rieselt. Verloren: Wolke und Regen. */
+@keyframes c-crown { 0% { transform: translateY(-90px) rotate(-24deg); opacity: 0; } 45% { transform: translateY(4px) rotate(5deg); opacity: 1; } 65% { transform: translateY(-9px) rotate(-3deg); } 100% { transform: none; opacity: 1; } }
+@keyframes c-confetti { 0% { opacity: 0; transform: translateY(-70px) rotate(0); } 12%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(90px) rotate(420deg); } }
+@keyframes c-cloud { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+@keyframes c-drop { 0% { opacity: 0; transform: translateY(-24px); } 20%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(58px); } }
+@keyframes c-gloom { 0%, 100% { transform: translateY(12px) rotate(-3deg); } 50% { transform: translateY(16px) rotate(1deg); } }
+
 .companion .c-body { animation: c-breathe 3.4s ease-in-out infinite; }
 .companion .c-blink { animation: c-blink 4.2s linear infinite; }
 .companion .c-tail { animation: c-wag 1.6s ease-in-out infinite; }
@@ -54,6 +61,10 @@
 .companion .c-sweat { animation: c-sweat 2s ease-in infinite; }
 .companion .c-shock { animation: c-shock 4s linear infinite; }
 .companion .c-lick { animation: c-lick 2.6s ease-in-out infinite; }
+.companion .c-crown { animation: c-crown 0.9s ease-out both; }
+.companion .c-confetti { animation: c-confetti 1.8s linear infinite; }
+.companion .c-cloud { animation: c-cloud 5s ease-in-out infinite; }
+.companion .c-drop { animation: c-drop 1.2s ease-in infinite; }
 
 .companion .c-shut { animation: c-shut 4s linear infinite; }
 .companion .c-peek { animation: c-peek 4s linear infinite; }
@@ -61,10 +72,12 @@
 .companion .c-follow { animation: c-follow 2.4s ease-in-out infinite; }
 .companion .c-flyby { animation: c-fly 2.4s linear infinite; }
 
-.companion[data-mood='brilliant'] .c-all { animation: c-jump 0.72s cubic-bezier(0.3, 0, 0.5, 1) infinite; }
-.companion[data-mood='brilliant'] .c-tail, .companion[data-mood='best'] .c-tail { animation-duration: 0.5s; }
-.companion[data-mood='brilliant'] .c-cheer-l { animation: c-cheer-l 0.72s ease-in-out infinite; }
-.companion[data-mood='brilliant'] .c-cheer-r { animation: c-cheer-r 0.72s ease-in-out infinite; }
+.companion[data-mood='mated'] .c-head { animation: c-gloom 3.6s ease-in-out infinite; }
+.companion[data-mood='mated'] .c-tail { animation-duration: 4.5s; }
+.companion:is([data-mood='brilliant'], [data-mood='mate']) .c-all { animation: c-jump 0.72s cubic-bezier(0.3, 0, 0.5, 1) infinite; }
+.companion:is([data-mood='brilliant'], [data-mood='mate']) .c-tail, .companion[data-mood='best'] .c-tail { animation-duration: 0.5s; }
+.companion:is([data-mood='brilliant'], [data-mood='mate']) .c-cheer-l { animation: c-cheer-l 0.72s ease-in-out infinite; }
+.companion:is([data-mood='brilliant'], [data-mood='mate']) .c-cheer-r { animation: c-cheer-r 0.72s ease-in-out infinite; }
 .companion[data-mood='great'] .c-head { animation: c-proud 3s ease-in-out infinite; }
 .companion[data-mood='best'] .c-head { animation: c-sway 1.3s ease-in-out infinite; }
 .companion[data-mood='excellent'] .c-head { animation: c-nod 1.6s ease-in-out infinite; }
@@ -81,7 +94,7 @@
 .companion[data-animal='shoki'][data-mood='miss'] .c-follow, .companion[data-animal='shoki'][data-mood='miss'] .c-head { animation-direction: reverse; }
 
 /* Die eigentliche Reaktion läuft `--loops`-mal. Atmen, Blinzeln und Schwanzwedeln gehen immer weiter. */
-.companion :is(.c-all, .c-head, .c-star, .c-spark, .c-heart, .c-question, .c-sweat, .c-shock, .c-lick, .c-read, .c-follow, .c-flyby, .c-shut, .c-peek, .c-cover-l, .c-cover-r, .c-cheer-l, .c-cheer-r) {
+.companion :is(.c-all, .c-head, .c-star, .c-spark, .c-heart, .c-confetti, .c-drop, .c-question, .c-sweat, .c-shock, .c-lick, .c-read, .c-follow, .c-flyby, .c-shut, .c-peek, .c-cover-l, .c-cover-r, .c-cheer-l, .c-cheer-r) {
   animation-iteration-count: var(--loops) !important;
   animation-fill-mode: both !important;
 }
@@ -91,6 +104,7 @@
   .companion * { animation: none !important; }
   .companion .c-heart { opacity: 1; }
   .companion .c-peek { opacity: 0; }
+  .companion[data-mood='mated'] .c-head { transform: translateY(12px); }
   .companion .c-lick { transform: none; }
   .companion .c-flyby { transform: translate(196px, 30px) rotate(-20deg); }
   .companion .c-cover-l { transform: translate(3px, 96px) rotate(4deg) scale(1.12); }

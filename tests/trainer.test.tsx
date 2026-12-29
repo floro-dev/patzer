@@ -3,11 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { MoveClass } from '../src/chess/types'
 import { CLASS_LABEL } from '../src/coach/coach'
-import { Figure } from '../src/trainer/Figure'
+import { Figure, type Face } from '../src/trainer/Figure'
 import { ANIMALS, PERSONAS, reaction } from '../src/trainer/personas'
 
 const MOODS = Object.keys(CLASS_LABEL) as MoveClass[]
-const draw = (animal: (typeof ANIMALS)[number], mood: MoveClass) => renderToStaticMarkup(createElement(Figure, { animal, mood, name: PERSONAS[animal].name }))
+const draw = (animal: (typeof ANIMALS)[number], mood: Face) => renderToStaticMarkup(createElement(Figure, { animal, mood, name: PERSONAS[animal].name }))
 
 describe('Trainer', () => {
   it.each(ANIMALS)('%s reagiert auf jede Zugkategorie mit Bild und Spruch', (animal) => {
@@ -24,6 +24,18 @@ describe('Trainer', () => {
     for (const m of ['inaccuracy', 'mistake', 'miss', 'blunder'] as const) expect(happy).toContain(reaction(m, true))
     for (const m of ['brilliant', 'great', 'best', 'excellent', 'good'] as const) expect(happy).not.toContain(reaction(m, true))
     for (const m of MOODS) expect(reaction(m, false)).toBe(m)
+  })
+  it('feiert dein Matt und tröstet, wenn du matt bist', () => {
+    expect(reaction('mate', false)).toBe('mate')
+    expect(reaction('mate', true)).toBe('mated')
+    for (const a of ANIMALS) {
+      const both = [draw(a, 'mate'), draw(a, 'mated')]
+      expect(both[0]).toMatch(/c-crown/)
+      expect(both[1]).toMatch(/c-cloud/)
+      for (const svg of both) expect(svg).not.toMatch(/NaN|undefined/)
+      expect(PERSONAS[a].says.mate).not.toBe(PERSONAS[a].saysRival.mate)
+    }
+    expect(draw('nico', 'mate')).not.toMatch(/c-cheer-r/)
   })
   it('verspricht bei Fehlern des Gegners nichts zum Schlagen, denn oft gibt es nichts', () => {
     for (const a of ANIMALS)
