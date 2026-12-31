@@ -11,7 +11,8 @@ export interface SearchLimits {
   depth: number
   /** Obergrenze in Millisekunden, damit eine einzelne Stellung nicht ewig dauert */
   movetime?: number
-  multipv?: number
+  /** Nur diese Züge untersuchen (UCI) */
+  moves?: string[]
 }
 
 export function browserPort(): EnginePort {
@@ -57,7 +58,7 @@ export class Engine {
       }
       this.onLine = (line) => {
         if (line === 'uciok') {
-          port.post('setoption name Hash value 32')
+          port.post('setoption name Hash value 16')
           port.post('isready')
         } else if (line === 'readyok') {
           clearTimeout(timer)
@@ -69,6 +70,9 @@ export class Engine {
     })
     return this.booting
   }
+
+  /** Startet Stockfish, falls er noch nicht läuft. */
+  start = (): Promise<void> => this.boot()
 
   newGame() {
     if (this.port) this.port.post('ucinewgame')
@@ -111,7 +115,7 @@ export class Engine {
         if (info) {
           lines[info.index] = info.line
           if (info.index === 0) depth = info.depth
-          if (onUpdate && info.index === (limits.multipv ?? 1) - 1 && lines[0] && !signal?.aborted) onUpdate(snapshot())
+          if (onUpdate && lines[0] && !signal?.aborted) onUpdate(snapshot())
         } else if (raw.startsWith('bestmove')) {
           signal?.removeEventListener('abort', stop)
           if (signal?.aborted) reject(signal.reason)
@@ -120,9 +124,8 @@ export class Engine {
         }
       }
       signal?.addEventListener('abort', stop, { once: true })
-      port.post(`setoption name MultiPV value ${limits.multipv ?? 1}`)
       port.post(`position fen ${fen}`)
-      port.post(`go depth ${limits.depth}${limits.movetime ? ` movetime ${limits.movetime}` : ''}`)
+      port.post(`go depth ${limits.depth}${limits.movetime ? ` movetime ${limits.movetime}` : ''}${limits.moves ? ` searchmoves ${limits.moves.join(' ')}` : ''}`)
     })
   }
 

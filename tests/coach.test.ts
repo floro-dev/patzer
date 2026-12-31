@@ -35,7 +35,7 @@ describe('Coach auf echten Partien', () => {
 
   async function comment(pgn: string, ply: number, me: Color | null): Promise<Comment & { cls: string }> {
     const game = parseGame(pgn)
-    const analysis = await analyzeGame(engine, 'g', game, { depth: 12 })
+    const analysis = await analyzeGame([engine], 'g', game, { depth: 12 })
     const opening = await findOpening(game.fens)
     return { ...explainMove({ ply, game, analysis, opening, me }), cls: analysis.classes[ply] }
   }
@@ -46,7 +46,7 @@ describe('Coach auf echten Partien', () => {
     /** Bewertung und beste Antwort fest vorgeben, damit der Text nicht von der Rechentiefe abhängt */
     async function fixed(me: Color | null, reply: string[], before = -154, after = -267) {
       const game = parseGame(KNIGHT_A3)
-      const analysis = await analyzeGame(engine, 'g', game, { depth: 6 })
+      const analysis = await analyzeGame([engine], 'g', game, { depth: 6 })
       analysis.classes[10] = 'mistake'
       analysis.evals[10] = { ...analysis.evals[10], cp: before, lines: [{ cp: before, pv: ['g1h3', 'f8d6'] }] }
       analysis.evals[11] = { ...analysis.evals[11], cp: after, lines: [{ cp: after, pv: reply }] }
@@ -158,7 +158,7 @@ describe('Coach auf echten Partien', () => {
   it('jeder Zug bekommt einen vollständigen Kommentar ohne Platzhalter', async () => {
     const pgn = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1'
     const game = parseGame(pgn)
-    const analysis = await analyzeGame(engine, 'g', game, { depth: 12 })
+    const analysis = await analyzeGame([engine], 'g', game, { depth: 12 })
     const opening = await findOpening(game.fens)
     for (const me of ['w', 'b', null] as const)
       for (let ply = 0; ply < game.moves.length; ply++) {

@@ -1,5 +1,5 @@
 import { parseGame, type ImportedGame, type ParsedGame } from '../chess/pgn'
-import type { Color, GameAnalysis, GameMeta, Puzzle } from '../chess/types'
+import type { Color, GameAnalysis, GameMeta, PositionEval, Puzzle } from '../chess/types'
 import { analyzeGame, LEVELS, upgradeAnalysis } from '../engine/analyzeGame'
 import { Engine } from '../engine/engine'
 import * as db from './db'
@@ -101,14 +101,23 @@ const puzzleMap = () => new Map(library.get().puzzles.map((p) => [p.id, p]))
 // ---------- Analyse-Warteschlange ----------
 
 interface Queue {
-  current: { id: string; done: number; total: number } | null
+  /** `evals`: schon bewertete Stellungen, mit Lücken, weil mehrere Stockfishs gleichzeitig rechnen */
+  current: { id: string; done: number; total: number; evals: PositionEval[] } | null
   pending: string[]
   finished: number
   error: string | null
 }
 export const queue = createStore<Queue>({ current: null, pending: [], finished: 0, error: null })
 
-const engine = new Engine()
+/**
+ * Mehrere Stockfishs teilen sich eine Partie. Safari meldet auf dem iPhone 4 Kerne, wo 6 vorhanden sind,
+ * für die Oberfläche bleibt also genug übrig. Mehr als vier kosten nur Speicher und Akku.
+ */
+const poolSize = (cores = 4) => Math.max(1, Math.min(4, cores < 4 ? cores - 1 : cores))
+const engines = Array.from({ length: poolSize(globalThis.navigator?.hardwareConcurrency) }, () => new Engine())
+/** Nach einer Minute ohne Arbeit geben sie ihren Speicher frei. */
+let rest: ReturnType<typeof setTimeout> | undefined
+const REST = 60_000
 let abort: AbortController | null = null
 let running = false
 
@@ -142,18 +151,19 @@ export function stopQueue() {
 async function run() {
   if (running) return
   running = true
+  clearTimeout(rest)
   const wakeLock = await keepAwake()
   try {
     while (queue.get().pending.length) {
       const [id, ...pending] = queue.get().pending
-      queue.set({ pending, current: { id, done: 0, total: 1 } })
+      queue.set({ pending, current: { id, done: 0, total: 1, evals: [] } })
       abort = new AbortController()
       try {
         await analyzeOne(id, abort.signal)
         queue.set({ finished: queue.get().finished + 1 })
       } catch (e) {
         if (!abort.signal.aborted) {
-          engine.dispose()
+          engines.forEach((e) => e.dispose())
           queue.set({ pending: [], error: `Analyse abgebrochen: ${e instanceof Error ? e.message : 'unbekannter Fehler'}. Tippe auf „Analysieren“, um es erneut zu versuchen.` })
         }
       }
@@ -161,6 +171,7 @@ async function run() {
   } finally {
     running = false
     queue.set({ current: null, finished: 0 })
+    rest = setTimeout(() => engines.forEach((e) => e.dispose()), REST)
     wakeLock()
   }
 }
@@ -171,9 +182,14 @@ async function analyzeOne(id: string, signal: AbortSignal) {
   if (!pgn || !meta) return
   const game = parseGame(pgn)
   const { depth, movetime } = LEVELS[settings.get().level]
-  const analysis = await analyzeGame(engine, id, game, {
+  const evals: PositionEval[] = []
+  let done = 0
+  const analysis = await analyzeGame(engines, id, game, {
     depth, movetime, signal,
-    onProgress: (done, total) => queue.set({ current: { id, done, total } }),
+    onEval: (i, value) => {
+      evals[i] = value
+      queue.set({ current: { id, done: ++done, total: game.fens.length, evals: [...evals] } })
+    },
   })
   signal.throwIfAborted()
   // Die Farbe kann während der Analyse geändert worden sein, deshalb frisch lesen.

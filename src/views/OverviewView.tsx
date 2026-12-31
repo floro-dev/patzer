@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ClassBadge, CLASS_ORDER } from '../components/ClassBadge'
 import { EvalGraph } from '../components/EvalGraph'
 import { San } from '../components/MoveText'
@@ -10,6 +10,7 @@ import { library, removeGame, setMyColor } from '../data/library'
 import { outcome } from '../data/stats'
 import { formatDate, percent, plural } from '../format'
 import { go, href } from '../router'
+import { Timelapse } from './Timelapse'
 import { useGame, type LoadedGame } from './useGame'
 
 export function OverviewView({ id }: { id: string }) {
@@ -46,7 +47,11 @@ function keyMoments({ game, meta }: LoadedGame, analysis: GameAnalysis): number[
 }
 
 function Overview(props: LoadedGame) {
-  const { meta, game, opening, analysis, checking, progress, analysisError, reanalyze } = props
+  const { meta, game, opening, analysis, checking, progress, evals, analysisError, reanalyze } = props
+  // Der Zeitraffer läuft zu Ende, auch wenn Stockfish schon früher fertig ist.
+  const [playing, setPlaying] = useState(false)
+  const missing = !checking && !analysis
+  useEffect(() => { if (missing && !matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true) }, [missing])
   const { puzzles } = library.use()
   const tasks = puzzles.filter((p) => p.gameId === meta.id).length
   const names: Record<Color, string> = { w: meta.myColor === 'w' ? 'Du' : meta.white.name, b: meta.myColor === 'b' ? 'Du' : meta.black.name }
@@ -63,7 +68,9 @@ function Overview(props: LoadedGame) {
 
       {analysisError ? (
         <div className="mb-8 grid gap-3"><Notice tone="error">{analysisError}</Notice><Button variant="primary" onClick={reanalyze}>Noch einmal versuchen</Button></div>
-      ) : checking ? null : !analysis ? (
+      ) : checking ? null : playing ? (
+        <Timelapse game={game} bookPlies={opening.bookPlies} evals={evals} progress={analysis ? 1 : progress} complete={!!analysis} orientation={meta.myColor ?? 'w'} onDone={() => setPlaying(false)} />
+      ) : !analysis ? (
         <section className="mb-8 rounded-m border border-edge bg-surface p-4" aria-live="polite">
           <p className="mb-3 font-semibold">{progress ? `Stockfish analysiert, ${Math.round(progress * 100)} %` : 'Analyse startet'}</p>
           <Progress value={progress} label="Analyse" />

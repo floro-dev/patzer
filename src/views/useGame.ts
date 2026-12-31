@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { findOpening, type OpeningInfo } from '../chess/openings'
 import { parseGame, type ParsedGame } from '../chess/pgn'
-import type { GameAnalysis, GameMeta } from '../chess/types'
+import type { GameAnalysis, GameMeta, PositionEval } from '../chess/types'
 import { getPgn } from '../data/db'
 import { analyzeNow, library, loadAnalysis, queue } from '../data/library'
 
@@ -14,6 +14,8 @@ export interface LoadedGame {
   checking: boolean
   /** Fortschritt der laufenden Analyse von 0 bis 1 */
   progress: number
+  /** Bisher bewertete Stellungen, während der Analyse mit Lücken */
+  evals: PositionEval[]
   analysisError: string | null
   reanalyze: () => void
 }
@@ -65,6 +67,7 @@ export function useGame(id: string): { loaded: LoadedGame | null; problem: strin
     loaded: {
       meta, game: parsed.game, opening: parsed.opening, analysis: analysis?.gameId === id ? analysis : null, checking: checked !== id,
       progress: current?.id === id ? current.done / current.total : 0,
+      evals: analysis?.gameId === id ? analysis.evals : current?.id === id ? current.evals : [],
       analysisError: analysis ? null : error,
       reanalyze: () => { setAnalysis(null); analyzeNow(id) },
     },

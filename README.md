@@ -57,7 +57,7 @@ Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schri
 | `src/coach/grammar.ts` | Fälle, Artikel und Ansprache („deinen Springer auf e5“) |
 | `src/training/` | Eröffnungstraining: 14 Eröffnungen mit Begründungen, Zugbaum, Auswahl der nächsten Linie |
 | `src/trainer/` | Lola, Nico und Shoki: gezeichnete Figuren (SVG), Animationen (CSS) und ihre Sprüche |
-| `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse |
+| `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse, bis zu vier Stockfishs teilen sich eine Partie |
 | `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
 | `src/styles/tokens.css` | Design-Tokens, Beschreibung in `DESIGN.md` |
 | `src/components/`, `src/views/` | Oberfläche |

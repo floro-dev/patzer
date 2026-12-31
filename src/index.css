@@ -116,6 +116,9 @@
 .board-piece img { width: 100%; height: 100%; -webkit-user-drag: none; transition: scale 90ms ease-out; }
 .board-piece[data-dragging='true'][data-touch='true'] img { scale: 1.5; translate: 0 -45%; }
 
+/* Im Zeitraffer folgt schon der nächste Zug, da müssen die Figuren schneller gleiten. */
+.timelapse .board-piece { transition-duration: 90ms; }
+
 .mini-board {
   display: block;
   width: 100%;
