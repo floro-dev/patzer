@@ -5,6 +5,7 @@ import { Engine } from '../engine/engine'
 import * as db from './db'
 import { puzzlesFromAnalysis } from './puzzles'
 import { settings } from './settings'
+import { loadTactics, resetTactics } from './tactics'
 import { loadTraining, resetTraining } from './training'
 import { createStore } from './store'
 
@@ -22,7 +23,7 @@ const byDate = (games: GameMeta[]) => games.sort((a, b) => b.date - a.date)
 
 export async function loadLibrary() {
   try {
-    const [games, puzzles] = await Promise.all([db.allGames(), db.allPuzzles(), loadTraining()])
+    const [games, puzzles] = await Promise.all([db.allGames(), db.allPuzzles(), loadTraining(), loadTactics()])
     library.set({ ready: true, failed: null, games: byDate(games), puzzles })
   } catch {
     library.set({ ready: true, failed: 'Der lokale Speicher ist nicht verfügbar. Schließ die App ganz und öffne sie neu. Im privaten Modus von Safari kann sie nichts speichern.' })
@@ -88,6 +89,7 @@ export async function wipe() {
   stopQueue()
   await db.clearAll()
   resetTraining()
+  resetTactics()
   library.set({ games: [], puzzles: [] })
 }
 

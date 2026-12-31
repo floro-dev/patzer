@@ -68,6 +68,18 @@ export function Choice<T extends string>({ label, hideLabel = false, value, opti
   )
 }
 
+/** Umschalter zwischen „Meine Fehler“ und „Taktik“ */
+export function Tabs({ label, items }: { label: string; items: { href: string; label: string; current: boolean }[] }) {
+  return (
+    <nav aria-label={label} className="grid auto-cols-fr grid-flow-col rounded-m border border-edge bg-surface">
+      {items.map((i) => (
+        <a key={i.href} href={i.href} aria-current={i.current ? 'page' : undefined}
+          className="-m-px grid min-h-12 place-items-center rounded-m border border-transparent px-3 text-center font-medium whitespace-nowrap text-muted no-underline transition-colors duration-100 hover:text-text aria-[current=page]:border-text aria-[current=page]:bg-raised aria-[current=page]:font-semibold aria-[current=page]:text-text">{i.label}</a>
+      ))}
+    </nav>
+  )
+}
+
 export function Select<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
     <label className="relative block">
@@ -90,6 +102,18 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
   )
 }
 
+/** Knöpfe, die immer an derselben Stelle über der Hauptnavigation (oder am unteren Rand) liegen, egal wie lang der Text darüber ist. */
+export function ActionBar({ aboveTabs, children }: { aboveTabs: boolean; children: ReactNode }) {
+  return (
+    <>
+      <div className={aboveTabs ? 'h-14' : 'h-18'} aria-hidden />
+      <div className={`fixed inset-x-0 z-20 bg-bg ${aboveTabs ? 'bottom-[calc(env(safe-area-inset-bottom)+64px)]' : 'bottom-0 pb-[env(safe-area-inset-bottom)]'}`}>
+        <div className="mx-auto grid max-w-[600px] auto-cols-fr grid-flow-col gap-3 px-4 pt-2 pb-3">{children}</div>
+      </div>
+    </>
+  )
+}
+
 export function Field({ label, hint, error, className = '', ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string | null }) {
   const id = useId()
   return (
@@ -102,12 +126,14 @@ export function Field({ label, hint, error, className = '', ...rest }: InputHTML
   )
 }
 
-export function Page({ title, back, action, children }: { title: string; back?: { href: string; label: string }; action?: ReactNode; children: ReactNode }) {
+/** `bar` ersetzt die sichtbare Überschrift, wo der Platz knapp ist; vorgelesen wird sie weiterhin. */
+export function Page({ title, back, action, bar, children }: { title: string; back?: { href: string; label: string }; action?: ReactNode; bar?: ReactNode; children: ReactNode }) {
   return (
     <main className={`mx-auto w-full max-w-[600px] px-4 pt-[calc(env(safe-area-inset-top)+16px)] ${back ? 'pb-[calc(env(safe-area-inset-bottom)+32px)]' : 'pb-[calc(env(safe-area-inset-bottom)+104px)]'}`}>
       {back && <BackLink {...back} />}
-      <header className="mb-6 flex min-h-12 items-center justify-between gap-4">
-        <h1 className="text-display font-bold">{title}</h1>
+      <header className={`flex min-h-12 items-center justify-between ${bar ? 'mb-3 gap-3' : 'mb-6 gap-4'}`}>
+        <h1 className={bar ? 'sr-only' : 'text-display font-bold'}>{title}</h1>
+        {bar}
         {action}
       </header>
       {children}

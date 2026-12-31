@@ -3,7 +3,7 @@ import { Chess } from 'chess.js'
 import { Board } from '../components/Board'
 import { ClassBadge } from '../components/ClassBadge'
 import { MoveText } from '../components/MoveText'
-import { Button, Empty, LinkButton, Notice, Page } from '../components/ui'
+import { ActionBar, Button, Empty, LinkButton, Notice, Page, Tabs } from '../components/ui'
 import { winLoss } from '../chess/evaluation'
 import { mateKings, tryMove } from '../chess/motifs'
 import type { Color, PositionEval, Puzzle } from '../chess/types'
@@ -13,8 +13,10 @@ import { library, savePuzzle } from '../data/library'
 import { judge, reviewPuzzle } from '../data/puzzles'
 import { evaluateNow } from '../engine/live'
 import { formatDate, plural } from '../format'
+import { settings, updateSettings } from '../data/settings'
 import { href } from '../router'
 import { Quip, Speech } from '../trainer/Trainer'
+import { PRACTICE_TABS } from './TacticsView'
 import type { Mood } from '../trainer/Figure'
 
 export function PracticeView({ gameId }: { gameId?: string }) {
@@ -32,13 +34,14 @@ export function PracticeView({ gameId }: { gameId?: string }) {
     setCurrent(due.find((p) => p.id !== current)?.id ?? null)
   }, [due, current])
 
+  useEffect(() => { if (!gameId && settings.get().practice !== 'own') updateSettings({ practice: 'own' }) }, [gameId])
   if (!ready) return null
   const again = pool.filter((p) => done.has(p.id) && p.due <= Date.now()).length
   const upcoming = pool.filter((p) => p.due > Date.now()).sort((a, b) => a.due - b.due)[0]
 
   return (
-    <Page title="Aufgaben" back={gameId ? { href: href.overview(gameId), label: 'Zur Partie' } : undefined} action={due.length > 0 && <span className="text-muted">noch <span className="font-mono">{due.length}</span></span>}>
-      {puzzle ? <Solve key={puzzle.id} puzzle={puzzle} myColor={games.find((g) => g.id === puzzle.gameId)?.myColor} others={due.filter((p) => p.id !== puzzle.id).length} onNext={next} />
+    <Page title="Aufgaben" bar={!gameId && <Tabs label="Art der Aufgaben" items={PRACTICE_TABS('own')} />} back={gameId ? { href: href.overview(gameId), label: 'Zur Partie' } : undefined} action={due.length > 0 && <span className="text-muted">noch <span className="font-mono">{due.length}</span></span>}>
+      {puzzle ? <Solve key={puzzle.id} puzzle={puzzle} myColor={games.find((g) => g.id === puzzle.gameId)?.myColor} others={due.filter((p) => p.id !== puzzle.id).length} aboveTabs={!gameId} onNext={next} />
         : again > 0 ? (
           <Empty title="Runde geschafft" action={<Button variant="primary" onClick={() => setDone(new Set())}>Noch einmal versuchen</Button>}>
             {plural(again, 'Aufgabe hat', 'Aufgaben haben')} noch nicht auf Anhieb gesessen. Gleich wiederholen hilft am meisten.
@@ -66,7 +69,7 @@ type Phase =
   | { step: 'solved'; fen: string; uci: string; text: string }
   | { step: 'revealed' }
 
-function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: Color | null; others: number; onNext: () => void }) {
+function Solve({ puzzle, myColor, others, aboveTabs, onNext }: { puzzle: Puzzle; myColor?: Color | null; others: number; aboveTabs: boolean; onNext: () => void }) {
   const [phase, setPhase] = useState<Phase>({ step: 'solve' })
   const [hint, setHint] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,6 +78,7 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
   const reference = useRef<Promise<PositionEval> | null>(null)
   const me = myColor ?? puzzle.color
 
+  useEffect(() => { scrollTo(0, 0) }, [])
   // Vergleichswert schon berechnen, während noch überlegt wird.
   useEffect(() => {
     const abort = new AbortController()
@@ -135,10 +139,12 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
   return (
     <>
       <div className="-mx-4 grid justify-items-center sm:mx-0">
-        <Board fen={shown} orientation={puzzle.color} interactive={phase.step === 'solve'} onMove={(uci) => void onMove(uci)} label="Aufgabe"
-          lastMove={'uci' in phase ? phase.uci : puzzle.lastMove} lastMoveColor={color}
-          hint={hint && phase.step === 'solve' ? puzzle.best.pv[0].slice(0, 2) : undefined}
-          arrows={phase.step === 'revealed' ? [{ uci: puzzle.best.pv[0], color: 'var(--c-best)' }] : []} />
+        <div className="grid w-full max-w-[max(272px,calc(100dvh-396px))] justify-items-center">
+          <Board fen={shown} orientation={puzzle.color} interactive={phase.step === 'solve'} onMove={(uci) => void onMove(uci)} label="Aufgabe"
+            lastMove={'uci' in phase ? phase.uci : puzzle.lastMove} lastMoveColor={color}
+            hint={hint && phase.step === 'solve' ? puzzle.best.pv[0].slice(0, 2) : undefined}
+            arrows={phase.step === 'revealed' ? [{ uci: puzzle.best.pv[0], color: 'var(--c-best)' }] : []} />
+        </div>
       </div>
       <section aria-live="polite" className="mt-5">
         <Speech mood={mated ? 'mate' : MOOD[phase.step]} play={puzzle.id}>
@@ -161,7 +167,7 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
         {error && <Notice tone="error">{error}</Notice>}
         </Speech>
       </section>
-      <div className="mt-2 grid grid-cols-2 gap-3">
+      <ActionBar aboveTabs={aboveTabs}>
         {/* Hauptknopf rechts am Daumen, „Lösung zeigen“ bleibt immer links. */}
         {over ? (
           <>
@@ -176,7 +182,7 @@ function Solve({ puzzle, myColor, others, onNext }: { puzzle: Puzzle; myColor?: 
               : <Button className="min-h-13" disabled={hint || phase.step === 'checking'} onClick={() => { setHint(true); clean.current = false }}>Tipp</Button>}
           </>
         )}
-      </div>
+      </ActionBar>
     </>
   )
 }

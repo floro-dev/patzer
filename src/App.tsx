@@ -14,6 +14,7 @@ import { RepliesLesson, SetupLesson } from './views/LessonView'
 import { OverviewView } from './views/OverviewView'
 import { PracticeView } from './views/PracticeView'
 import { SettingsView } from './views/SettingsView'
+import { TacticsView } from './views/TacticsView'
 import { OpeningView, PositionsView, TrainingView, UnknownOpening } from './views/TrainingView'
 import { WalkView } from './views/WalkView'
 
@@ -73,6 +74,7 @@ function Screen({ route }: { route: Route }) {
     case 'stats': return <StatsView />
     case 'explorer': return <ExplorerView />
     case 'practice': return <PracticeView key={route.gameId ?? 'all'} gameId={route.gameId} />
+    case 'tactics': return <TacticsView />
     case 'settings': return <SettingsView />
   }
 }
@@ -80,7 +82,7 @@ function Screen({ route }: { route: Route }) {
 export function App() {
   const route = parseRoute(useHash())
   const { ready } = library.use()
-  const { trainer } = settings.use()
+  const { trainer, practice } = settings.use()
   useTheme()
   useEffect(() => void loadLibrary(), [])
   // Neue Partien von selbst holen: beim Start und jedes Mal, wenn die App wieder nach vorn kommt.
@@ -92,8 +94,10 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', check)
   }, [ready])
   useEffect(() => { scrollTo(0, 0) }, [route.view])
-  // Die Hauptnavigation erscheint nur auf den vier Startseiten. Unterseiten haben einen Zurück-Link.
-  const tabs = ready && trainer !== null && TABS.some((t) => t.view === route.view) && !(route.view === 'practice' && route.gameId)
+  // Die Hauptnavigation erscheint nur auf den Startseiten. Unterseiten haben einen Zurück-Link.
+  // „Taktik“ gehört zum Bereich Aufgaben, der sich merkt, wo man zuletzt war.
+  const area = route.view === 'tactics' ? 'practice' : route.view
+  const tabs = ready && trainer !== null && TABS.some((t) => t.view === area) && !(route.view === 'practice' && route.gameId)
 
   return (
     <>
@@ -104,7 +108,7 @@ export function App() {
           <ul className="mx-auto grid max-w-[600px] grid-cols-4">
             {TABS.map((t) => (
               <li key={t.to}>
-                <a href={t.to} aria-current={t.view === route.view ? 'page' : undefined}
+                <a href={t.view === 'practice' && practice === 'tactics' ? href.tactics : t.to} aria-current={t.view === area ? 'page' : undefined}
                   className="flex min-h-16 flex-col items-center justify-center gap-1 text-caption font-medium text-muted no-underline transition-colors duration-100 hover:text-text focus-visible:-outline-offset-2 aria-[current=page]:font-bold aria-[current=page]:text-text">
                   <Icon name={t.icon} />{t.label}
                 </a>

@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { GameAnalysis, GameMeta, Puzzle } from '../chess/types'
+import type { TacticsProgress } from '../training/tactics'
 import type { Boxes } from '../training/tree'
 
 /** Lernstand im Eröffnungstraining */
@@ -14,7 +15,8 @@ interface Schema extends DBSchema {
   pgns: { key: string; value: string }
   analyses: { key: string; value: GameAnalysis }
   puzzles: { key: string; value: Puzzle; indexes: { gameId: string } }
-  training: { key: string; value: TrainingProgress }
+  /** Lernstände: „progress“ für Eröffnungen, „tactics“ für Taktik */
+  training: { key: string; value: TrainingProgress | TacticsProgress }
 }
 
 let connection: Promise<IDBPDatabase<Schema>> | undefined
@@ -51,8 +53,11 @@ export const getAnalysis = async (id: string) => (await db()).get('analyses', id
 export const putGame = async (meta: GameMeta) => void (await (await db()).put('games', meta))
 export const putPuzzle = async (p: Puzzle) => void (await (await db()).put('puzzles', p))
 
-export const getTraining = async () => (await db()).get('training', 'progress')
+export const getTraining = async () => (await db()).get('training', 'progress') as Promise<TrainingProgress | undefined>
 export const putTraining = async (p: TrainingProgress) => void (await (await db()).put('training', p, 'progress'))
+
+export const getTactics = async () => (await db()).get('training', 'tactics') as Promise<TacticsProgress | undefined>
+export const putTactics = async (p: TacticsProgress) => void (await (await db()).put('training', p, 'tactics'))
 
 export async function putGames(entries: { meta: GameMeta; pgn: string }[]) {
   const tx = (await db()).transaction(['games', 'pgns'], 'readwrite')
@@ -99,17 +104,18 @@ export interface Backup {
   analyses: GameAnalysis[]
   puzzles: Puzzle[]
   training?: TrainingProgress
+  tactics?: TacticsProgress
 }
 
 export async function exportBackup(): Promise<Backup> {
   const d = await db()
-  const [metas, ids, pgns, analyses, puzzles, training] = await Promise.all([
-    d.getAll('games'), d.getAllKeys('pgns'), d.getAll('pgns'), d.getAll('analyses'), d.getAll('puzzles'), d.get('training', 'progress'),
+  const [metas, ids, pgns, analyses, puzzles, training, tactics] = await Promise.all([
+    d.getAll('games'), d.getAllKeys('pgns'), d.getAll('pgns'), d.getAll('analyses'), d.getAll('puzzles'), getTraining(), getTactics(),
   ])
   const pgnOf = new Map(ids.map((id, i) => [id, pgns[i]]))
   return {
     app: 'chesscompanion', version: 1, createdAt: new Date().toISOString(),
-    games: metas.map((meta) => ({ meta, pgn: pgnOf.get(meta.id) ?? '' })), analyses, puzzles, training,
+    games: metas.map((meta) => ({ meta, pgn: pgnOf.get(meta.id) ?? '' })), analyses, puzzles, training, tactics,
   }
 }
 
@@ -122,6 +128,7 @@ export async function restoreBackup(raw: unknown): Promise<number> {
   for (const a of b.analyses) void tx.objectStore('analyses').put(a)
   for (const p of b.puzzles) void tx.objectStore('puzzles').put(p)
   if (b.training) void tx.objectStore('training').put(b.training, 'progress')
+  if (b.tactics) void tx.objectStore('training').put(b.tactics, 'tactics')
   await tx.done
   return b.games.length
 }

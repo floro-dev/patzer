@@ -1,5 +1,6 @@
 import type { AnalysisLevel } from '../engine/analyzeGame'
 import type { Animal } from '../trainer/Figure'
+import type { Theme } from '../training/tactics'
 import { createStore } from './store'
 
 export interface Settings {
@@ -16,11 +17,14 @@ export interface Settings {
   trainer: Animal | 'none' | null
   /** Ende der neuesten Partie, die schon abgeholt wurde (Sekunden). Ältere bringt der Abgleich nicht zurück, auch gelöschte nicht. */
   syncedUntil: number
+  /** Zuletzt benutzter Bereich unter „Aufgaben“ */
+  practice: 'own' | 'tactics'
+  tacticsTheme: Theme | 'all'
 }
 
 // Schlüssel aus der Zeit vor der Umbenennung, damit Einstellungen erhalten bleiben
 const KEY = 'patzer-settings'
-const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null, syncedUntil: 0 }
+const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null, syncedUntil: 0, practice: 'own', tacticsTheme: 'all' }
 
 function load(): Settings {
   try {

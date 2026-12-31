@@ -55,7 +55,7 @@ Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schri
 | `src/chess/pgn.ts`, `openings.ts` | PGN-Import und Eröffnungsbuch (3865 Namen) |
 | `src/coach/coach.ts` | Regeln, die Motive in deutsche Sätze übersetzen |
 | `src/coach/grammar.ts` | Fälle, Artikel und Ansprache („deinen Springer auf e5“) |
-| `src/training/` | Eröffnungstraining: 14 Eröffnungen mit Begründungen, Zugbaum, Auswahl der nächsten Linie |
+| `src/training/` | Eröffnungstraining (14 Eröffnungen mit Begründungen, Zugbaum, Auswahl der nächsten Linie) und Taktik (Themen, Wertung, Auswahl) |
 | `src/trainer/` | Lola, Nico und Shoki: gezeichnete Figuren (SVG), Animationen (CSS) und ihre Sprüche |
 | `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse, bis zu vier Stockfishs teilen sich eine Partie |
 | `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
@@ -77,6 +77,15 @@ curl -s https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.
 npm run training
 ```
 
+### Woher die Taktikaufgaben kommen
+
+`scripts/build-tactics.mjs` wählt rund 5000 Aufgaben aus der gemeinfreien [Lichess-Sammlung](https://database.lichess.org/#puzzles) aus: gut bewertet, höchstens drei eigene Züge, je Thema und Schwierigkeit gleich viele. In jeder Stellung ist genau ein Zug der beste, Aufgaben mit mehreren Matts zur Auswahl fallen heraus.
+
+```bash
+curl -O https://database.lichess.org/lichess_db_puzzle.csv.zst
+zstd -dc lichess_db_puzzle.csv.zst | node scripts/build-tactics.mjs
+```
+
 ### Wie Züge bewertet werden
 
 Maßstab ist die verlorene Gewinnchance in Prozentpunkten, nicht der Bauernwert. Ein Verlust von 1,0 zählt also bei ausgeglichener Stellung viel und bei +8 fast nichts.
@@ -96,7 +105,7 @@ Die Schwellen stehen in `classifyMove`. Chess.com nutzt eigene, nicht veröffent
 
 ## Lizenzen
 
-Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) und Partien der [Lichess-Datenbank](https://database.lichess.org) (beide CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
+Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) sowie Partien und Aufgaben der [Lichess-Datenbank](https://database.lichess.org) (alles CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
 
 **Ausnahme:** Die Figuren in `public/pieces` („Maestro“ von sadsnake1, über Lichess) stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de). Sie dürfen nur nichtkommerziell verwendet werden.
 
