@@ -56,6 +56,7 @@ Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schri
 | `src/coach/coach.ts` | Regeln, die Motive in deutsche Sätze übersetzen |
 | `src/coach/grammar.ts` | Fälle, Artikel und Ansprache („deinen Springer auf e5“) |
 | `src/training/` | Eröffnungstraining (14 Eröffnungen mit Begründungen, Zugbaum, Auswahl der nächsten Linie) und Taktik (Themen, Wertung, Auswahl) |
+| `src/play/` | Partien gegen die Trainer: Zugwahl mit einstellbarer Elo, Spielweisen, laufende Partie |
 | `src/trainer/` | Lola, Nico und Shoki: gezeichnete Figuren (SVG), Animationen (CSS) und ihre Sprüche |
 | `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse, bis zu vier Stockfishs teilen sich eine Partie |
 | `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
@@ -85,6 +86,10 @@ npm run training
 curl -O https://database.lichess.org/lichess_db_puzzle.csv.zst
 zstd -dc lichess_db_puzzle.csv.zst | node scripts/build-tactics.mjs
 ```
+
+### Wie stark die Trainer spielen
+
+Stockfish lässt sich nur bis 1320 Elo drosseln. Die Trainer wählen deshalb selbst unter allen Zügen, mit Zufall und gelegentlicher Unaufmerksamkeit (`src/play/bot.ts`). Die Werte sind an 14.000 Lichess-Partien vom November 2026 geeicht: Auf jeder Stufe verliert ein Trainer pro Zug so viel Gewinnchance und patzt so oft wie Menschen dieser Wertung. Für die Umrechnung auf Chess.com gibt es nur Faustregeln (bei Anfängern etwa 350 bis 400 Punkte weniger, ab 1200 etwa 200), deshalb sind die Zahlen ungefähr.
 
 ### Wie Züge bewertet werden
 

@@ -13,6 +13,7 @@ import { ExplorerView, StatsView } from './views/StatsView'
 import { RepliesLesson, SetupLesson } from './views/LessonView'
 import { OverviewView } from './views/OverviewView'
 import { PracticeView } from './views/PracticeView'
+import { MatchView, PlayView } from './views/PlayView'
 import { SettingsView } from './views/SettingsView'
 import { TacticsView } from './views/TacticsView'
 import { OpeningView, PositionsView, TrainingView, UnknownOpening } from './views/TrainingView'
@@ -20,6 +21,7 @@ import { WalkView } from './views/WalkView'
 
 const TABS: { view: Route['view']; to: string; label: string; icon: IconName }[] = [
   { view: 'games', to: href.games, label: 'Partien', icon: 'games' },
+  { view: 'play', to: href.play, label: 'Spielen', icon: 'play' },
   { view: 'practice', to: href.practice(), label: 'Aufgaben', icon: 'practice' },
   { view: 'training', to: href.training, label: 'Eröffnungen', icon: 'openings' },
   { view: 'stats', to: href.stats, label: 'Statistik', icon: 'stats' },
@@ -75,6 +77,8 @@ function Screen({ route }: { route: Route }) {
     case 'explorer': return <ExplorerView />
     case 'practice': return <PracticeView key={route.gameId ?? 'all'} gameId={route.gameId} />
     case 'tactics': return <TacticsView />
+    case 'play': return <PlayView />
+    case 'match': return <MatchView />
     case 'settings': return <SettingsView />
   }
 }
@@ -105,7 +109,7 @@ export function App() {
       <UpdatePrompt />
       {tabs && (
         <nav aria-label="Hauptbereiche" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
-          <ul className="mx-auto grid max-w-[600px] grid-cols-4">
+          <ul className="mx-auto grid max-w-[600px] grid-cols-5">
             {TABS.map((t) => (
               <li key={t.to}>
                 <a href={t.view === 'practice' && practice === 'tactics' ? href.tactics : t.to} aria-current={t.view === area ? 'page' : undefined}

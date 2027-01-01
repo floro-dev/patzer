@@ -13,6 +13,8 @@ export interface SearchLimits {
   movetime?: number
   /** Nur diese Züge untersuchen (UCI) */
   moves?: string[]
+  /** So viele Züge nebeneinander bewerten, bester zuerst; ohne Angabe nur den besten */
+  width?: number
 }
 
 export function browserPort(): EnginePort {
@@ -43,6 +45,7 @@ export class Engine {
   private onLine: (line: string) => void = () => {}
   private fail: (error: Error) => void = () => {}
   private tail: Promise<unknown> = Promise.resolve()
+  private width = 1
 
   constructor(private readonly connect: () => EnginePort = browserPort) {}
 
@@ -124,6 +127,8 @@ export class Engine {
         }
       }
       signal?.addEventListener('abort', stop, { once: true })
+      const width = limits.width ?? 1
+      if (width !== this.width) port.post(`setoption name MultiPV value ${(this.width = width)}`)
       port.post(`position fen ${fen}`)
       port.post(`go depth ${limits.depth}${limits.movetime ? ` movetime ${limits.movetime}` : ''}${limits.moves ? ` searchmoves ${limits.moves.join(' ')}` : ''}`)
     })
@@ -134,5 +139,6 @@ export class Engine {
     this.port?.close()
     this.port = null
     this.booting = null
+    this.width = 1
   }
 }

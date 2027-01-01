@@ -19,6 +19,8 @@ export interface ParsedGame {
 }
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+/** Kennzeichnet Partien gegen die Trainer im PGN-Kopf */
+export const TRAINER_EVENT = 'ChessCompanion Trainer'
 /** So viele Halbzüge landen als SAN in den Metadaten (für den Zugbaum). */
 const TREE_PLIES = 30
 
@@ -112,7 +114,7 @@ export async function buildGame(pgn: string, options: ImportOptions): Promise<Im
   const result = (['1-0', '0-1', '1/2-1/2'].includes(h.Result) ? h.Result : '*') as GameResult
   const meta: GameMeta = {
     id: url ?? `pgn-${positionKey([white, black, h.UTCDate ?? h.Date ?? '', h.UTCTime ?? h.Round ?? '', moveText].join('|').replace(/ /g, '_'))}`,
-    source: h.Link?.includes('chess.com') ? 'chesscom' : 'pgn',
+    source: h.Event === TRAINER_EVENT ? 'trainer' : h.Link?.includes('chess.com') ? 'chesscom' : 'pgn',
     url,
     white: { name: white, rating: Number(h.WhiteElo) || undefined },
     black: { name: black, rating: Number(h.BlackElo) || undefined },

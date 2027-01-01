@@ -20,11 +20,15 @@ export interface Settings {
   /** Zuletzt benutzter Bereich unter „Aufgaben“ */
   practice: 'own' | 'tactics'
   tacticsTheme: Theme | 'all'
+  /** Zuletzt gewählter Gegner, Stärke und Farbe unter „Spielen“; elo 0 = noch nicht gewählt */
+  opponent: Animal | null
+  opponentElo: number
+  opponentColor: 'w' | 'b' | 'random'
 }
 
 // Schlüssel aus der Zeit vor der Umbenennung, damit Einstellungen erhalten bleiben
 const KEY = 'patzer-settings'
-const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null, syncedUntil: 0, practice: 'own', tacticsTheme: 'all' }
+const DEFAULTS: Settings = { usernames: [], level: 'standard', notation: 'de', theme: 'dark', coordinates: true, installHintDismissed: false, importCount: 10, trainer: null, syncedUntil: 0, practice: 'own', tacticsTheme: 'all', opponent: null, opponentElo: 0, opponentColor: 'random' }
 
 function load(): Settings {
   try {

@@ -26,8 +26,9 @@ export function outcome(g: GameMeta): Outcome | null {
   return (g.result === '1-0') === (g.myColor === 'w') ? 'win' : 'loss'
 }
 
+/** Partien gegen die Trainer zählen nicht in die Bilanz gegen echte Gegner. */
 export const filterGames = (games: GameMeta[], f: GameFilter) =>
-  games.filter((g) => (f.color === 'all' || g.myColor === f.color) && (f.time === 'all' || g.timeClass === f.time))
+  games.filter((g) => g.source !== 'trainer' && (f.color === 'all' || g.myColor === f.color) && (f.time === 'all' || g.timeClass === f.time))
 
 const empty = (): Tally => ({ games: 0, wins: 0, draws: 0, losses: 0 })
 function count(t: Tally, o: Outcome) {

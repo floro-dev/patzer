@@ -43,7 +43,8 @@ export interface Player {
 
 export interface GameMeta {
   id: string
-  source: 'chesscom' | 'pgn'
+  /** `trainer`: in der App gegen Lola, Nico oder Shoki gespielt */
+  source: 'chesscom' | 'pgn' | 'trainer'
   url?: string
   white: Player
   black: Player

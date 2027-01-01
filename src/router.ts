@@ -5,6 +5,7 @@ export type Route =
   | { view: 'overview'; id: string } | { view: 'walk'; id: string; ply: number }
   | { view: 'training' } | { view: 'opening' | 'setup' | 'positions'; id: string } | { view: 'replies'; id: string; from?: string }
   | { view: 'stats' } | { view: 'explorer' } | { view: 'practice'; gameId?: string } | { view: 'tactics' }
+  | { view: 'play' } | { view: 'match' }
 
 /** Hash-Routen, weil statische Hoster wie GitHub Pages keine Umleitungen kennen. */
 export function parseRoute(hash: string): Route {
@@ -20,6 +21,7 @@ export function parseRoute(hash: string): Route {
       return { view: b === 'aufbau' ? 'setup' : b === 'stellungen' ? 'positions' : 'opening', id: arg }
     case 'statistik': return arg === 'brett' ? { view: 'explorer' } : { view: 'stats' }
     case 'taktik': return { view: 'tactics' }
+    case 'spielen': return arg === 'partie' ? { view: 'match' } : { view: 'play' }
     case 'ueben': return { view: 'practice', gameId: arg }
     case 'einstellungen': return { view: 'settings' }
     default: return { view: 'games' }
@@ -27,7 +29,7 @@ export function parseRoute(hash: string): Route {
 }
 
 export const href = {
-  games: '#/', import: '#/import', pgn: '#/pgn', training: '#/eroeffnungen', stats: '#/statistik', explorer: '#/statistik/brett', settings: '#/einstellungen', tactics: '#/taktik',
+  games: '#/', import: '#/import', pgn: '#/pgn', training: '#/eroeffnungen', stats: '#/statistik', explorer: '#/statistik/brett', settings: '#/einstellungen', tactics: '#/taktik', play: '#/spielen', match: '#/spielen/partie',
   opening: (id: string) => `#/eroeffnungen/${id}`,
   setup: (id: string) => `#/eroeffnungen/${id}/aufbau`,
   /** `from`: Kennung einer Stellung, bei der die Übung einsteigen soll */
