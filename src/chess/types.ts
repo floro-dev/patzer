@@ -1,3 +1,5 @@
+import type { GameInsight } from '../data/insights'
+
 export type Color = 'w' | 'b'
 export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k'
 
@@ -61,7 +63,8 @@ export interface GameMeta {
   plies: number
   /** Die ersten Halbzüge als SAN für den Zugbaum; leer bei eigener Startstellung */
   opening: string
-  summary?: { accuracy: { w: number; b: number }; at: number }
+  /** Kurzfassung der Analyse; `insight` sind die eigenen Fehlermuster für die Statistik */
+  summary?: { accuracy: { w: number; b: number }; at: number; insight?: GameInsight }
 }
 
 export interface Puzzle {

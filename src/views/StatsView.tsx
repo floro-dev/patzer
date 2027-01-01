@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Board } from '../components/Board'
 import { San } from '../components/MoveText'
-import { Button, Choice, Disclosure, Empty, Icon, LinkButton, Page, Select } from '../components/ui'
+import { Button, Choice, Disclosure, Empty, Icon, LinkButton, Page, Select, Tabs } from '../components/ui'
 import { WdlBar } from '../components/WdlBar'
 import { tryMove } from '../chess/motifs'
 import { findOpening, openingName } from '../chess/openings'
@@ -27,21 +27,25 @@ function Filters({ games }: { games: GameMeta[] }) {
   )
 }
 
-export function StatsView() {
+export const STATS_TABS = (current: 'insights' | 'openings') => (
+  <Tabs label="Art der Statistik" items={[{ href: href.stats, label: 'Überblick', current: current === 'insights' }, { href: href.openingStats, label: 'Eröffnungen', current: current === 'openings' }]} />
+)
+
+export function OpeningStatsView() {
   const { ready, games } = library.use()
   const active = filter.use()
   const stats = useMemo(() => openingStats(filterGames(games, active)), [games, active])
   if (!ready) return null
-  if (!games.some((g) => outcome(g)))
+  if (!games.some((g) => outcome(g) && g.source !== 'trainer'))
     return (
-      <Page title="Statistik">
+      <Page title="Statistik" bar={STATS_TABS('openings')}>
         <Empty title="Noch nichts auszuwerten" action={<LinkButton variant="primary" href={href.import}>Partien holen</LinkButton>}>
           Sobald Partien da sind, siehst du hier, mit welchen Eröffnungen du Punkte holst.
         </Empty>
       </Page>
     )
   return (
-    <Page title="Statistik">
+    <Page title="Statistik" bar={STATS_TABS('openings')}>
       <Filters games={games} />
       {stats.length === 0 ? <p className="text-muted">Mit dieser Auswahl gibt es noch keine Partien.</p> : (
         <>
@@ -101,7 +105,7 @@ export function ExplorerView() {
   if (!ready) return null
 
   return (
-    <Page title="Meine Züge" back={{ href: href.stats, label: 'Statistik' }}>
+    <Page title="Meine Züge" back={{ href: href.openingStats, label: 'Statistik' }}>
       <Choice hideLabel label="Farbe" value={active.color} onChange={(c) => { filter.set({ color: c }); setPath([]) }} options={[{ value: 'w', label: 'Mit Weiß' }, { value: 'b', label: 'Mit Schwarz' }, { value: 'all', label: 'Beide' }]} />
       <div className="-mx-4 mt-4 grid justify-items-center sm:mx-0">
         <Board fen={fens.at(-1)!} orientation={active.color === 'b' ? 'b' : 'w'} interactive lastMove={last} label="Stellung im Zugbaum"

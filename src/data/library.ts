@@ -1,8 +1,10 @@
+import { findOpening } from '../chess/openings'
 import { parseGame, type ImportedGame, type ParsedGame } from '../chess/pgn'
 import type { Color, GameAnalysis, GameMeta, PositionEval, Puzzle } from '../chess/types'
 import { analyzeGame, LEVELS, upgradeAnalysis } from '../engine/analyzeGame'
 import { Engine } from '../engine/engine'
 import * as db from './db'
+import { INSIGHT_VERSION, inspect } from './insights'
 import { puzzlesFromAnalysis } from './puzzles'
 import { settings } from './settings'
 import { loadTactics, resetTactics } from './tactics'
@@ -65,7 +67,8 @@ export async function loadAnalysis(meta: GameMeta, game: ParsedGame): Promise<Ga
 
 /** Eigene Farbe festlegen; vorhandene Aufgaben werden passend neu gebaut. */
 export async function setMyColor(meta: GameMeta, myColor: Color | null) {
-  const next = { ...meta, myColor }
+  // Die Fehlermuster gehören zur alten Farbe, die Statistik rechnet sie bei Bedarf neu aus.
+  const next: GameMeta = { ...meta, myColor, ...(meta.summary && { summary: { ...meta.summary, insight: undefined } }) }
   const [pgn, analysis] = await Promise.all([db.getPgn(meta.id), db.getAnalysis(meta.id)])
   if (!pgn || !analysis) {
     await db.putGame(next)
@@ -76,6 +79,26 @@ export async function setMyColor(meta: GameMeta, myColor: Color | null) {
   const puzzles = puzzlesFromAnalysis(next, game, current, puzzleMap())
   await db.putAnalysis(next, current, puzzles)
   replaceGame(next, puzzles)
+}
+
+let inspecting: Promise<void> | undefined
+/** Ergänzt die Fehlermuster bei Partien, die vor dieser Funktion analysiert wurden. Gerechnet wird nur aus gespeicherten Daten. */
+export function completeInsights(): Promise<void> {
+  const open = library.get().games.filter((g) => g.myColor && g.summary && g.summary.insight?.v !== INSIGHT_VERSION)
+  if (!open.length) return Promise.resolve()
+  return (inspecting ??= (async () => {
+    const found = new Map<string, GameMeta>()
+    for (const meta of open) {
+      const [pgn, stored] = await Promise.all([db.getPgn(meta.id), db.getAnalysis(meta.id)])
+      if (!pgn || !stored) continue
+      const game = parseGame(pgn)
+      const insight = inspect(meta, game, await upgradeAnalysis(stored, game), await findOpening(game.fens))
+      const next = { ...meta, summary: { ...meta.summary!, insight } }
+      await db.putGame(next)
+      found.set(meta.id, next)
+    }
+    library.set({ games: library.get().games.map((g) => (found.has(g.id) && g.summary?.at === found.get(g.id)!.summary!.at ? found.get(g.id)! : g)) })
+  })().finally(() => { inspecting = undefined }))
 }
 
 export async function removeGame(id: string) {
@@ -196,7 +219,8 @@ async function analyzeOne(id: string, signal: AbortSignal) {
   signal.throwIfAborted()
   // Die Farbe kann während der Analyse geändert worden sein, deshalb frisch lesen.
   const latest = library.get().games.find((g) => g.id === id) ?? meta
-  const next: GameMeta = { ...latest, summary: { accuracy: analysis.accuracy, at: analysis.createdAt } }
+  const insight = inspect(latest, game, analysis, await findOpening(game.fens))
+  const next: GameMeta = { ...latest, summary: { accuracy: analysis.accuracy, at: analysis.createdAt, insight } }
   const puzzles = puzzlesFromAnalysis(next, game, analysis, puzzleMap())
   await db.putAnalysis(next, analysis, puzzles)
   replaceGame(next, puzzles)

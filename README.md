@@ -59,7 +59,7 @@ Den App-Namen änderst du in `src/appName.ts` und in `index.html`. Farben, Schri
 | `src/play/` | Partien gegen die Trainer: Zugwahl mit einstellbarer Elo, Spielweisen, laufende Partie |
 | `src/trainer/` | Lola, Nico und Shoki: gezeichnete Figuren (SVG), Animationen (CSS) und ihre Sprüche |
 | `src/engine/` | Stockfish-Anbindung (UCI über Web Worker) und Partieanalyse, bis zu vier Stockfishs teilen sich eine Partie |
-| `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Warteschlange, Sicherung |
+| `src/data/` | IndexedDB, Chess.com, Aufgaben, Statistik, Fehlermuster über alle Partien (`insights.ts`), Warteschlange, Sicherung |
 | `src/styles/tokens.css` | Design-Tokens, Beschreibung in `DESIGN.md` |
 | `src/components/`, `src/views/` | Oberfläche |
 

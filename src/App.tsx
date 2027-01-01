@@ -9,7 +9,8 @@ import { href, parseRoute, useHash, type Route } from './router'
 import { openingById } from './training/openings'
 import { GamesView } from './views/GamesView'
 import { ImportView, PgnView } from './views/ImportView'
-import { ExplorerView, StatsView } from './views/StatsView'
+import { InsightsView } from './views/InsightsView'
+import { ExplorerView, OpeningStatsView } from './views/StatsView'
 import { RepliesLesson, SetupLesson } from './views/LessonView'
 import { OverviewView } from './views/OverviewView'
 import { PracticeView } from './views/PracticeView'
@@ -73,7 +74,8 @@ function Screen({ route }: { route: Route }) {
         case 'replies': return <RepliesLesson key={def.id + route.from} def={def} from={route.from} />
       }
     }
-    case 'stats': return <StatsView />
+    case 'stats': return <InsightsView />
+    case 'openingStats': return <OpeningStatsView />
     case 'explorer': return <ExplorerView />
     case 'practice': return <PracticeView key={route.gameId ?? 'all'} gameId={route.gameId} />
     case 'tactics': return <TacticsView />
@@ -99,8 +101,8 @@ export function App() {
   }, [ready])
   useEffect(() => { scrollTo(0, 0) }, [route.view])
   // Die Hauptnavigation erscheint nur auf den Startseiten. Unterseiten haben einen Zurück-Link.
-  // „Taktik“ gehört zum Bereich Aufgaben, der sich merkt, wo man zuletzt war.
-  const area = route.view === 'tactics' ? 'practice' : route.view
+  // Zwei Bereiche haben einen zweiten Reiter. „Aufgaben“ merkt sich, wo man zuletzt war.
+  const area = route.view === 'tactics' ? 'practice' : route.view === 'openingStats' ? 'stats' : route.view
   const tabs = ready && trainer !== null && TABS.some((t) => t.view === area) && !(route.view === 'practice' && route.gameId)
 
   return (
