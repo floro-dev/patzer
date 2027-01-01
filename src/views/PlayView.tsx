@@ -6,7 +6,7 @@ import { other } from '../chess/types'
 import { library } from '../data/library'
 import { settings, updateSettings } from '../data/settings'
 import { Engine } from '../engine/engine'
-import { botMove, MAX_ELO, MIN_ELO } from '../play/bot'
+import { botMove, loadMaia, MAX_ELO, MIN_ELO } from '../play/bot'
 import { stateOf, takeBack, type PlayedGame, type PlayState } from '../play/game'
 import { FACE, LINES, STYLE, type Moment } from '../play/lines'
 import { match, myRating, saveMatch, startMatch, updateMatch } from '../play/store'
@@ -109,7 +109,8 @@ function Match({ game }: { game: PlayedGame }) {
     const abort = new AbortController()
     setError(null)
     const pause = new Promise((r) => setTimeout(r, 700))
-    void Promise.all([botMove(engine, s.chess, game.elo, animal, { signal: abort.signal }), pause]).then(([uci]) => {
+    const move = loadMaia().then((maia) => botMove(engine, maia, s.chess, game.elo, animal, { signal: abort.signal }))
+    void Promise.all([move, pause]).then(([uci]) => {
       if (!abort.signal.aborted) updateMatch({ ...game, moves: [...game.moves, uci] })
     }, () => { if (!abort.signal.aborted) setError(`${name} findet gerade keinen Zug.`) })
     return () => abort.abort()

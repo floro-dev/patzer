@@ -87,9 +87,18 @@ curl -O https://database.lichess.org/lichess_db_puzzle.csv.zst
 zstd -dc lichess_db_puzzle.csv.zst | node scripts/build-tactics.mjs
 ```
 
-### Wie stark die Trainer spielen
+### Wie die Trainer spielen
 
-Stockfish lässt sich nur bis 1320 Elo drosseln. Die Trainer wählen deshalb selbst unter allen Zügen, mit Zufall und gelegentlicher Unaufmerksamkeit (`src/play/bot.ts`). Die Werte sind an 14.000 Lichess-Partien vom November 2026 geeicht: Auf jeder Stufe verliert ein Trainer pro Zug so viel Gewinnchance und patzt so oft wie Menschen dieser Wertung. Für die Umrechnung auf Chess.com gibt es nur Faustregeln (bei Anfängern etwa 350 bis 400 Punkte weniger, ab 1200 etwa 200), deshalb sind die Zahlen ungefähr.
+Die Trainer sollen verlieren wie Menschen, nicht wie ein gedrosselter Computer. Deshalb fragt `src/play/bot.ts` zuerst [Maia](https://github.com/CSSLab/maia-chess), ein kleines neuronales Netz, das aus Millionen Lichess-Partien gelernt hat, welche Züge Menschen spielen. Stockfish gewichtet die guten davon stärker, mit steigender Elo immer mehr, und jeder Trainer hat eine Vorliebe. Aus dem Ergebnis wird gewürfelt.
+
+Die Regler sind an 5.000 Zügen aus Partien vom November 2026 abgestimmt und danach in Testpartien der Stufen gegeneinander nachgestellt. Für die Umrechnung von Lichess auf Chess.com gibt es nur Faustregeln, deshalb sind die Zahlen ungefähr.
+
+Das Netz wird in reinem JavaScript berechnet (`src/play/maia.ts`, rund 30 ms je Zug) und ist auf 640 KB verkleinert:
+
+```bash
+curl -LO https://raw.githubusercontent.com/CSSLab/maia-chess/master/maia_weights/maia-1100.pb.gz
+python3 scripts/build-maia.py maia-1100.pb.gz public/maia/maia-1100.bin
+```
 
 ### Wie Züge bewertet werden
 
@@ -110,7 +119,7 @@ Die Schwellen stehen in `classifyMove`. Chess.com nutzt eigene, nicht veröffent
 
 ## Lizenzen
 
-Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) sowie Partien und Aufgaben der [Lichess-Datenbank](https://database.lichess.org) (alles CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
+Der Code steht unter GPL-3.0-or-later, weil Stockfish unter der GPLv3 steht. Verwendet werden [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPLv3), das Netz [Maia 1100](https://github.com/CSSLab/maia-chess) (GPLv3), das [Lichess-Eröffnungsbuch](https://github.com/lichess-org/chess-openings) sowie Partien und Aufgaben der [Lichess-Datenbank](https://database.lichess.org) (alles CC0), chess.js (BSD-2) und die Schriften Atkinson Hyperlegible Next und Mono (OFL).
 
 **Ausnahme:** Die Figuren in `public/pieces` („Maestro“ von sadsnake1, über Lichess) stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de). Sie dürfen nur nichtkommerziell verwendet werden.
 

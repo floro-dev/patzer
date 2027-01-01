@@ -1,95 +1,101 @@
-import { Chess, type Move } from 'chess.js'
+import type { Chess, Move } from 'chess.js'
 import { VALUE } from '../chess/board'
-import type { PieceType } from '../chess/types'
 import type { Engine } from '../engine/engine'
 import type { Animal } from '../trainer/Figure'
+import { fensOf, predict, readMaia, type Maia } from './maia'
 
 /**
- * Stockfish lässt sich nur bis 1320 Elo drosseln. Der Trainer macht deshalb selbst Fehler wie Menschen seiner Stärke:
- * Meistens wählt er einen ordentlichen Zug, manchmal passt er nicht auf und greift richtig daneben.
+ * So spielen die Trainer: Maia sagt, welche Züge Menschen in dieser Stellung spielen würden, samt ihren typischen Fehlern.
+ * Stockfish gewichtet die guten davon stärker, bei hoher Elo mehr. Daraus wird gewürfelt.
  */
 export interface Knobs {
-  /** Streuung, wenn er nicht aufpasst (in Prozentpunkten Gewinnchance) */
-  wild: number
-  /** Wie oft er nicht aufpasst (0 bis 1) */
-  lapse: number
+  /** Wie eng er sich an die üblichen menschlichen Züge hält. Kleiner heißt: öfter mal etwas Ungewöhnliches. */
+  human: number
+  /** Gewicht von Stockfish je Prozentpunkt Gewinnchance */
+  skill: number
 }
 
-/** Schon damit sieht Stockfish so genau wie ein starker Vereinsspieler, die Schwäche kommt allein aus der Streuung. */
-const DEPTH = 4
-/** Streuung, wenn er aufpasst */
-const CALM = 2
-
 /**
- * Geeicht an 14.000 Lichess-Partien vom November 2026: Bei jeder Stufe verliert der Trainer pro Zug so viel Gewinnchance
- * wie Menschen dieser Wertung. Lichess-Wertungen sind dafür auf Chess.com umgerechnet, das ist nur ungefähr möglich.
+ * `human` richtet sich danach, womit sich die Züge echter Spieler dieser Stärke am besten vorhersagen lassen (5.000 Züge aus
+ * Lichess-Partien vom November 2026, Wertungen ungefähr auf Chess.com umgerechnet). `skill` ist in Testpartien nachgestellt: 300 bis 500 Elo mehr bringen
+ * 75 bis 90 % der Punkte, und gewonnene Partien enden meist mit Matt.
  */
-export const KNOBS: (Knobs & { elo: number })[] = [
-  { elo: 100, wild: 38.5, lapse: 0.45 },
-  { elo: 300, wild: 38.3, lapse: 0.422 },
-  { elo: 500, wild: 36, lapse: 0.393 },
-  { elo: 800, wild: 25.3, lapse: 0.351 },
-  { elo: 1100, wild: 18.8, lapse: 0.308 },
-  { elo: 1400, wild: 13.9, lapse: 0.265 },
-  { elo: 1700, wild: 12.2, lapse: 0.223 },
-  { elo: 2000, wild: 10, lapse: 0.18 },
+const KNOBS: (Knobs & { elo: number })[] = [
+  { elo: 100, human: 0.68, skill: 0.008 },
+  { elo: 300, human: 0.8, skill: 0.016 },
+  { elo: 500, human: 0.9, skill: 0.022 },
+  { elo: 800, human: 0.95, skill: 0.032 },
+  { elo: 1000, human: 0.95, skill: 0.046 },
+  { elo: 1250, human: 0.92, skill: 0.07 },
+  { elo: 1500, human: 0.9, skill: 0.11 },
+  { elo: 1750, human: 0.88, skill: 0.18 },
+  { elo: 2000, human: 0.82, skill: 0.3 },
 ]
 export const MIN_ELO = KNOBS[0].elo
 export const MAX_ELO = KNOBS.at(-1)!.elo
 
-/** Werte zwischen zwei geeichten Stufen */
+/** Werte zwischen zwei abgestimmten Stufen */
 export function knobsFor(elo: number): Knobs {
   const e = Math.max(MIN_ELO, Math.min(MAX_ELO, elo))
   const i = Math.max(1, KNOBS.findIndex((k) => k.elo >= e))
   const [a, b] = [KNOBS[i - 1], KNOBS[i]]
-  const t = (e - a.elo) / (b.elo - a.elo)
-  const mix = (x: number, y: number) => x + (y - x) * t
-  return { wild: mix(a.wild, b.wild), lapse: mix(a.lapse, b.lapse) }
+  const mix = (x: number, y: number) => x + ((y - x) * (e - a.elo)) / (b.elo - a.elo)
+  return { human: mix(a.human, b.human), skill: mix(a.skill, b.skill) }
 }
 
-/** `cp` aus Sicht des Ziehenden */
 export interface Candidate {
   uci: string
+  /** Wie wahrscheinlich Menschen diesen Zug spielen */
+  human: number
+  /** Bewertung aus Sicht des Ziehenden */
   cp: number
+  /** Vorliebe des Trainers */
+  taste?: number
 }
-/** Gewinnchance plus ein Anteil für den reinen Vorsprung: Sonst irrt er in gewonnener Stellung ziellos umher, weil dort alle Züge gleich gut aussehen. */
+/** Gewinnchance plus ein Anteil für den reinen Vorsprung, damit er in gewonnener Stellung nicht ziellos umherzieht, wo alle Züge gleich gut aussehen. */
 const value = (cp: number) => 100 / (1 + Math.exp(-0.0028 * cp)) + 0.012 * cp
 
-export function choose(candidates: Candidate[], { wild, lapse }: Knobs, random = Math.random): string {
-  const spread = random() < lapse ? wild : CALM
-  const top = Math.max(...candidates.map((c) => value(c.cp)))
-  const weights = candidates.map((c) => Math.exp((value(c.cp) - top) / spread))
+export function choose(candidates: Candidate[], { human, skill }: Knobs, random = Math.random): string {
+  const scores = candidates.map((c) => human * Math.log(c.human + 1e-9) + skill * value(c.cp) + (c.taste ?? 0))
+  const top = Math.max(...scores)
+  const weights = scores.map((s) => Math.exp(s - top))
   let left = random() * weights.reduce((a, b) => a + b, 0)
   for (const [i, w] of weights.entries()) if ((left -= w) <= 0) return candidates[i].uci
-  return candidates[0].uci
+  return candidates[scores.indexOf(top)].uci
 }
 
-const uciOf = (m: Move) => m.from + m.to + (m.promotion ?? '')
-
-/** Vorlieben in Hundertstel Bauern. In Testpartien gibt Lola am häufigsten Schach, Nico rochiert am häufigsten, Shoki tauscht am meisten. */
-export function taste(animal: Animal, m: Move, ply: number): number {
-  const worth = (t: PieceType) => VALUE[t]
+/** Vorlieben: 0,7 verdoppelt die Wahrscheinlichkeit. In Testpartien gibt Lola am häufigsten Schach, Nico rochiert am häufigsten, Shoki tauscht am meisten. */
+function taste(animal: Animal, m: Move, ply: number): number {
   const early = ply < 24
-  const home = m.color === 'w' ? '1' : '8'
+  const castles = m.isKingsideCastle() || m.isQueensideCastle()
   switch (animal) {
-    case 'lola': return (m.san.includes('+') ? 130 : 0) + (m.captured ? 60 : 0) + (early && m.piece === 'q' ? 25 : 0)
-    case 'nico': return (m.isKingsideCastle() || m.isQueensideCastle() ? 100 : 0) + (early && 'nb'.includes(m.piece) && m.from[1] === home ? 35 : 0) - (early && (m.piece === 'q' || (m.piece === 'k' && !m.san.startsWith('O'))) ? 35 : 0)
-    case 'shoki': return (m.captured && worth(m.captured) >= worth(m.piece) ? 110 : 0) + (!early && m.piece === 'k' ? 10 : 0)
+    case 'lola': return (m.san.includes('+') ? 1.8 : 0) + (m.captured ? 0.3 : 0)
+    case 'nico': return (castles ? 1.2 : 0) + (early && 'nb'.includes(m.piece) && m.from[1] === (m.color === 'w' ? '1' : '8') ? 0.4 : 0) - (early && m.piece === 'k' && !castles ? 1 : 0)
+    case 'shoki': return m.captured && VALUE[m.captured] >= VALUE[m.piece] ? 0.9 : 0
   }
 }
 
-export async function botMove(engine: Engine, chess: Chess, elo: number, animal: Animal, options: { signal?: AbortSignal; random?: () => number } = {}): Promise<string> {
-  const fen = chess.fen()
+let net: Promise<Maia> | undefined
+/** Lädt das Netz beim ersten Spiel (640 KB, danach offline im Cache). */
+export function loadMaia(): Promise<Maia> {
+  net ??= fetch(new URL('maia/maia-1100.bin', document.baseURI)).then(async (r) => {
+    if (!r.ok) throw new Error('Das Spielmodell konnte nicht geladen werden.')
+    return readMaia(await r.arrayBuffer())
+  })
+  net.catch(() => { net = undefined })
+  return net
+}
+
+const DEPTH = 4
+const uciOf = (m: Move) => m.from + m.to + (m.promotion ?? '')
+
+export async function botMove(engine: Engine, maia: Maia, chess: Chess, elo: number, animal: Animal, options: { signal?: AbortSignal; random?: () => number } = {}): Promise<string> {
   const legal = chess.moves({ verbose: true })
   if (legal.length === 1) return uciOf(legal[0])
-  const knobs = knobsFor(elo)
-  const found = await engine.evaluate(fen, { depth: DEPTH, movetime: 1500, width: legal.length }, options.signal)
+  const found = await engine.evaluate(chess.fen(), { depth: DEPTH, movetime: 1500, width: legal.length }, options.signal)
   const sign = chess.turn() === 'w' ? 1 : -1
+  const scores = new Map(found.lines.map((l) => [l.pv[0], l.mate !== undefined ? Math.sign(l.mate * sign) * (3000 - 10 * Math.abs(l.mate)) : (l.cp ?? 0) * sign]))
+  const human = predict(maia, fensOf(chess), legal)
   const ply = chess.history().length
-  const candidates = found.lines.flatMap((l) => {
-    const m = legal.find((x) => uciOf(x) === l.pv[0])
-    const cp = l.mate !== undefined ? Math.sign(l.mate * sign) * (3000 - 10 * Math.abs(l.mate)) : (l.cp ?? 0) * sign
-    return m ? [{ uci: l.pv[0], cp: cp + taste(animal, m, ply) }] : []
-  })
-  return candidates.length ? choose(candidates, knobs, options.random) : uciOf(legal[Math.floor(Math.random() * legal.length)])
+  return choose(legal.map((m, i) => ({ uci: uciOf(m), human: human[i], cp: scores.get(uciOf(m)) ?? -3000, taste: taste(animal, m, ply) })), knobsFor(elo), options.random)
 }

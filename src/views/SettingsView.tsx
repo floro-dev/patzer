@@ -93,7 +93,7 @@ export function SettingsView() {
       <Disclosure title="Auf dem iPhone installieren"><InstallSteps /></Disclosure>
       <Disclosure title="Über die App">
         <p className="text-muted">
-          {APP_NAME} nutzt <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3), das Eröffnungsbuch und die Taktikaufgaben von <a href="https://database.lichess.org">Lichess</a> (CC0) und
+          {APP_NAME} nutzt <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3), das Spielmodell <a href="https://github.com/CSSLab/maia-chess">Maia</a> (GPLv3), das Eröffnungsbuch und die Taktikaufgaben von <a href="https://database.lichess.org">Lichess</a> (CC0) und
           die Figuren „Maestro“ von sadsnake1 (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de">CC BY-NC-SA 4.0</a>). Ohne Verbindung zu Chess.com.
         </p>
       </Disclosure>
