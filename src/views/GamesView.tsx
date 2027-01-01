@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { InstallHint } from '../components/InstallHint'
-import { Button, IconLink, LinkButton, Notice, Page, Progress } from '../components/ui'
+import { Button, LinkButton, Notice, Page, Progress } from '../components/ui'
 import type { GameMeta } from '../chess/types'
 import { enqueue, library, queue, stopQueue } from '../data/library'
 import { outcome } from '../data/stats'
@@ -68,8 +67,7 @@ export function GamesView() {
     days.set(day, [...(days.get(day) ?? []), g])
   }
   return (
-    <Page title="Partien" action={<IconLink href={href.settings} icon="settings" label="Einstellungen" />}>
-      <InstallHint />
+    <Page title="Partien">
       <div className="mb-8 grid gap-3">
         {failed && <Notice tone="error">{failed}</Notice>}
         {notice && <Notice>{notice.text}</Notice>}

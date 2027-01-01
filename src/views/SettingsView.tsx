@@ -54,7 +54,7 @@ export function SettingsView() {
   }
 
   return (
-    <Page title="Einstellungen" back={{ href: href.games, label: 'Partien' }}>
+    <Page title="Einstellungen" back={{ href: href.home, label: 'Start' }}>
       <div className="mb-8 grid gap-8">
         <section>
           <h2 className="mb-2 font-semibold">Dein Trainer</h2>

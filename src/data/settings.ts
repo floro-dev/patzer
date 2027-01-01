@@ -17,8 +17,8 @@ export interface Settings {
   trainer: Animal | 'none' | null
   /** Ende der neuesten Partie, die schon abgeholt wurde (Sekunden). Ältere bringt der Abgleich nicht zurück, auch gelöschte nicht. */
   syncedUntil: number
-  /** Zuletzt benutzter Bereich unter „Aufgaben“ */
-  practice: 'own' | 'tactics'
+  /** Zuletzt benutzter Bereich unter „Üben“ */
+  practice: 'own' | 'tactics' | 'openings'
   tacticsTheme: Theme | 'all'
   /** Zuletzt gewählter Gegner, Stärke und Farbe unter „Spielen“; elo 0 = noch nicht gewählt */
   opponent: Animal | null

@@ -3,7 +3,7 @@ import { Chess } from 'chess.js'
 import { Board } from '../components/Board'
 import { ClassBadge } from '../components/ClassBadge'
 import { MoveText } from '../components/MoveText'
-import { ActionBar, Button, Empty, LinkButton, Notice, Page, Tabs } from '../components/ui'
+import { ActionBar, Button, Empty, LinkButton, Notice, Page } from '../components/ui'
 import { winLoss } from '../chess/evaluation'
 import { mateKings, tryMove } from '../chess/motifs'
 import type { Color, PositionEval, Puzzle } from '../chess/types'
@@ -13,10 +13,9 @@ import { library, savePuzzle } from '../data/library'
 import { judge, reviewPuzzle } from '../data/puzzles'
 import { evaluateNow } from '../engine/live'
 import { formatDate, plural } from '../format'
-import { settings, updateSettings } from '../data/settings'
 import { href } from '../router'
 import { Quip, Speech } from '../trainer/Trainer'
-import { PRACTICE_TABS } from './TacticsView'
+import { PracticeTabs } from './TacticsView'
 import type { Mood } from '../trainer/Figure'
 
 export function PracticeView({ gameId }: { gameId?: string }) {
@@ -34,13 +33,12 @@ export function PracticeView({ gameId }: { gameId?: string }) {
     setCurrent(due.find((p) => p.id !== current)?.id ?? null)
   }, [due, current])
 
-  useEffect(() => { if (!gameId && settings.get().practice !== 'own') updateSettings({ practice: 'own' }) }, [gameId])
   if (!ready) return null
   const again = pool.filter((p) => done.has(p.id) && p.due <= Date.now()).length
   const upcoming = pool.filter((p) => p.due > Date.now()).sort((a, b) => a.due - b.due)[0]
 
   return (
-    <Page title="Aufgaben" bar={!gameId && <Tabs label="Art der Aufgaben" items={PRACTICE_TABS('own')} />} back={gameId ? { href: href.overview(gameId), label: 'Zur Partie' } : undefined} action={due.length > 0 && <span className="text-muted">noch <span className="font-mono">{due.length}</span></span>}>
+    <Page title="Aufgaben" bar={!gameId && <PracticeTabs current="own" />} back={gameId ? { href: href.overview(gameId), label: 'Zur Partie' } : undefined} action={due.length > 0 && <span className="text-muted">noch <span className="font-mono">{due.length}</span></span>}>
       {puzzle ? <Solve key={puzzle.id} puzzle={puzzle} myColor={games.find((g) => g.id === puzzle.gameId)?.myColor} others={due.filter((p) => p.id !== puzzle.id).length} aboveTabs={!gameId} onNext={next} />
         : again > 0 ? (
           <Empty title="Runde geschafft" action={<Button variant="primary" onClick={() => setDone(new Set())}>Noch einmal versuchen</Button>}>

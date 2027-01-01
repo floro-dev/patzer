@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Chess } from 'chess.js'
 import { Board } from '../components/Board'
 import { MoveText } from '../components/MoveText'
@@ -14,16 +14,23 @@ import { href } from '../router'
 import { Quip, Speech } from '../trainer/Trainer'
 import { isRight, nextTactic, themeLabel, THEMES, type Tactic, type Theme } from '../training/tactics'
 
-export const PRACTICE_TABS = (current: 'own' | 'tactics') => [
-  { href: href.practice(), label: 'Meine Fehler', current: current === 'own' },
-  { href: href.tactics, label: 'Taktik', current: current === 'tactics' },
-]
+type Area = 'own' | 'tactics' | 'openings'
+/** Reiter unter „Üben“. Die Leiste unten führt beim nächsten Mal wieder hierher. */
+export function PracticeTabs({ current }: { current: Area }) {
+  useEffect(() => { if (settings.get().practice !== current) updateSettings({ practice: current }) }, [current])
+  return (
+    <Tabs label="Was möchtest du üben?" items={[
+      { href: href.practice(), label: 'Fehler', current: current === 'own' },
+      { href: href.tactics, label: 'Taktik', current: current === 'tactics' },
+      { href: href.training, label: 'Eröffnungen', current: current === 'openings' },
+    ]} />
+  )
+}
 
 export function TacticsView() {
   const { tacticsTheme: theme } = settings.use()
   const list = useTactics()
   const [task, setTask] = useState<{ puzzle: Tactic; again: boolean; theme: Theme | 'all' } | null>(null)
-  useEffect(() => updateSettings({ practice: 'tactics' }), [])
 
   const next = (t: Theme | 'all') => {
     const found = list && nextTactic(list, tactics.get(), t)
@@ -32,13 +39,11 @@ export function TacticsView() {
   useEffect(() => { if (list && task?.theme !== theme) next(theme) }, [list, theme])
 
   return (
-    <Page title="Aufgaben" bar={<Tabs label="Art der Aufgaben" items={PRACTICE_TABS('tactics')} />} action={
-      <div className="max-w-[240px] flex-1">
+    <Page title="Taktik" bar={<PracticeTabs current="tactics" />}>
+      {task && <Solve key={task.puzzle.id} puzzle={task.puzzle} again={task.again} onNext={() => next(theme)} themes={
         <Select<Theme | 'all'> label="Thema" value={theme} onChange={(t) => updateSettings({ tacticsTheme: t })}
-          options={[{ value: 'all', label: 'Gemischt' }, ...THEMES.map((t) => ({ value: t.id, label: t.label }))]} />
-      </div>
-    }>
-      {task && <Solve key={task.puzzle.id} puzzle={task.puzzle} again={task.again} onNext={() => next(theme)} />}
+          options={[{ value: 'all', label: 'Alle Themen gemischt' }, ...THEMES.map((t) => ({ value: t.id, label: t.label }))]} />
+      } />}
     </Page>
   )
 }
@@ -46,7 +51,7 @@ export function TacticsView() {
 /** `at`: wie viele Züge der Lösung schon auf dem Brett stehen */
 type Phase = { step: 'wait' | 'solve' | 'done' | 'shown' } | { step: 'wrong'; fen: string; uci: string; san: string; reply: string | null }
 
-function Solve({ puzzle, again, onNext }: { puzzle: Tactic; again: boolean; onNext: () => void }) {
+function Solve({ puzzle, again, themes, onNext }: { puzzle: Tactic; again: boolean; themes: ReactNode; onNext: () => void }) {
   const { rating } = tactics.use()
   const [at, setAt] = useState(0)
   const [phase, setPhase] = useState<Phase>({ step: 'wait' })
@@ -129,9 +134,10 @@ function Solve({ puzzle, again, onNext }: { puzzle: Tactic; again: boolean; onNe
       </div>
       <section aria-live="polite" className="mt-3">
         {phase.step === 'solve' || phase.step === 'wait' ? (
-          <Speech mood="good" play={puzzle.id} below={
-            <p className="text-muted">{at > 1 ? 'Wie geht es jetzt weiter?' : again ? 'Die hattest du schon einmal. Klappt es diesmal?' : <>Nur ein Zug ist der beste. Deine Wertung: <span className="font-mono">{rating}</span></>}</p>
-          }>
+          <Speech mood="good" play={puzzle.id} below={<>
+            <p className="mb-3 text-muted">{at > 1 ? 'Wie geht es jetzt weiter?' : again ? 'Die hattest du schon einmal. Klappt es diesmal?' : <>Nur ein Zug ist der beste. Deine Wertung: <span className="font-mono">{rating}</span></>}</p>
+            {at <= 1 && themes}
+          </>}>
             <h2 className="font-bold">{at > 1 ? 'Richtig, weiter so' : `Finde den besten Zug für ${me === 'w' ? 'Weiß' : 'Schwarz'}`}</h2>
           </Speech>
         ) : phase.step === 'wrong' ? (

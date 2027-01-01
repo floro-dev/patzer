@@ -7,6 +7,7 @@ import { syncGames } from './data/sync'
 import { TrainerWelcome } from './trainer/Trainer'
 import { href, parseRoute, useHash, type Route } from './router'
 import { openingById } from './training/openings'
+import { HomeView } from './views/HomeView'
 import { GamesView } from './views/GamesView'
 import { ImportView, PgnView } from './views/ImportView'
 import { InsightsView } from './views/InsightsView'
@@ -21,10 +22,10 @@ import { OpeningView, PositionsView, TrainingView, UnknownOpening } from './view
 import { WalkView } from './views/WalkView'
 
 const TABS: { view: Route['view']; to: string; label: string; icon: IconName }[] = [
+  { view: 'home', to: href.home, label: 'Start', icon: 'home' },
   { view: 'games', to: href.games, label: 'Partien', icon: 'games' },
   { view: 'play', to: href.play, label: 'Spielen', icon: 'play' },
-  { view: 'practice', to: href.practice(), label: 'Aufgaben', icon: 'practice' },
-  { view: 'training', to: href.training, label: 'Eröffnungen', icon: 'openings' },
+  { view: 'practice', to: href.practice(), label: 'Üben', icon: 'practice' },
   { view: 'stats', to: href.stats, label: 'Statistik', icon: 'stats' },
 ]
 
@@ -55,6 +56,7 @@ function UpdatePrompt() {
 
 function Screen({ route }: { route: Route }) {
   switch (route.view) {
+    case 'home': return <HomeView />
     case 'games': return <GamesView />
     case 'import': return <ImportView />
     case 'pgn': return <PgnView />
@@ -101,8 +103,8 @@ export function App() {
   }, [ready])
   useEffect(() => { scrollTo(0, 0) }, [route.view])
   // Die Hauptnavigation erscheint nur auf den Startseiten. Unterseiten haben einen Zurück-Link.
-  // Zwei Bereiche haben einen zweiten Reiter. „Aufgaben“ merkt sich, wo man zuletzt war.
-  const area = route.view === 'tactics' ? 'practice' : route.view === 'openingStats' ? 'stats' : route.view
+  // „Üben“ und „Statistik“ haben eigene Reiter. „Üben“ merkt sich, wo man zuletzt war.
+  const area = route.view === 'tactics' || route.view === 'training' ? 'practice' : route.view === 'openingStats' ? 'stats' : route.view
   const tabs = ready && trainer !== null && TABS.some((t) => t.view === area) && !(route.view === 'practice' && route.gameId)
 
   return (
@@ -114,7 +116,7 @@ export function App() {
           <ul className="mx-auto grid max-w-[600px] grid-cols-5">
             {TABS.map((t) => (
               <li key={t.to}>
-                <a href={t.view === 'practice' && practice === 'tactics' ? href.tactics : t.to} aria-current={t.view === area ? 'page' : undefined}
+                <a href={t.view === 'practice' ? { own: href.practice(), tactics: href.tactics, openings: href.training }[practice] : t.to} aria-current={t.view === area ? 'page' : undefined}
                   className="flex min-h-16 flex-col items-center justify-center gap-1 text-caption font-medium text-muted no-underline transition-colors duration-100 hover:text-text focus-visible:-outline-offset-2 aria-[current=page]:font-bold aria-[current=page]:text-text">
                   <Icon name={t.icon} />{t.label}
                 </a>

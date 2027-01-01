@@ -9,6 +9,7 @@ import { createStore } from '../data/store'
 import { plural } from '../format'
 import { href } from '../router'
 import { OPENINGS, type OpeningDef } from '../training/openings'
+import { PracticeTabs } from './TacticsView'
 import { knownCount, knows, practiced, setupPositions, type TrainingNode } from '../training/tree'
 
 const side = createStore<{ color: Color }>({ color: 'w' })
@@ -29,7 +30,7 @@ export function TrainingView() {
     return setup[d.id] ? 'Begonnen' : ''
   }
   return (
-    <Page title="Eröffnungen">
+    <Page title="Eröffnungen" bar={<PracticeTabs current="openings" />}>
       <Choice hideLabel label="Farbe" value={color} onChange={(c) => side.set({ color: c })} options={[{ value: 'w', label: 'Mit Weiß' }, { value: 'b', label: 'Mit Schwarz' }]} />
       {groups.map((group) => (
         <section key={group} className="mt-8">
